@@ -148,6 +148,19 @@
     const empHasRole = (e, r) => getEmpRoles(e).includes(r);
     const getEmpMaxLevel = e => getEmpRoles(e).reduce((m, r) => Math.max(m, ROLES[r]?.level || 0), 0);
     const DEFAULT_PUBLIC_WEB = 'https://marquezstudio.github.io/meraki/';
+    const SCHEMA_VERSION = 2;
+    const BREAS_LOGO_URL = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSFhQ3LLeYSw4-bqbu6aq1919cRwbGCM09XHjunmDYRdFRuMLX6yy4D6ks&s=10';
+    const BREAS_SUPPLIER = { phone:'(614) 503-2022', web:'https://breas.com.mx', email:'breasmx@gmail.com', social:'BreasBeautyProducts' };
+    const SEYTU_COST_40_REF = {
+      'SEY-01': 134.32, 'SEY-02': 175.90, 'SEY-03': 195.09, 'SEY-04': 111.94,
+      'SEY-05': 307.03, 'SEY-06': 159.91, 'SEY-07': 159.91, 'SEY-08': 159.91,
+      'SEY-09': 159.91, 'SEY-10': 159.91, 'SEY-11': 332.61, 'SEY-12': 441.35,
+      'SEY-13': 38.38,  'SEY-14': 38.38,  'SEY-15': 38.38,
+      'SEY-22': 147.12, 'SEY-23': 140.72, 'SEY-25': 163.11, 'SEY-26': 102.34,
+      'SEY-28': 220.68, 'SEY-29': 345.40, 'SEY-30': 89.55,  'SEY-32': 303.83,
+      'SEY-41': 418.97, 'SEY-45': 268.65, 'SEY-46': 313.42, 'SEY-47': 175.90,
+      'SEY-49': 182.30
+    };
     const MERAKI_CATEGORIES = [
       'Pestañas y Cejas',
       'Uñas, Manicura y Pedicura',
@@ -157,7 +170,9 @@
       'Depilación con Cera',
       'Depilación Láser / IPL',
       'Spa Capilar',
-      'Maquillaje Profesional'
+      'Maquillaje Profesional',
+      'Auriculoterapia',
+      'Acupuntura'
     ];
     const performsServices = u => Boolean(u && empHasRole(u, 'SPECIALIST'));
 
@@ -475,7 +490,34 @@
         {"id": "SEY-81", "brand": "Seytú", "sub": "Cuidado Capilar / Tintes", "name": "Tinte Permanente sin Amoniaco Rojo", "priceMXN": 270.0, "unitLabel": "1 Pieza", "durationMin": 0, "active": true},
         {"id": "SEY-82", "brand": "Seytú", "sub": "Cuidado Capilar / Tintes", "name": "Tinte Permanente sin Amoniaco Rubio Claro", "priceMXN": 270.0, "unitLabel": "1 Pieza", "durationMin": 0, "active": true},
         {"id": "SEY-83", "brand": "Seytú", "sub": "Cuidado Capilar / Tintes", "name": "Tinte Permanente sin Amoniaco Rubio Extra Claro", "priceMXN": 270.0, "unitLabel": "1 Pieza", "durationMin": 0, "active": true},
-        {"id": "SEY-84", "brand": "Seytú", "sub": "Cuidado Facial", "name": "Tónico Hidratante", "priceMXN": 280.0, "unitLabel": "1 Pieza", "durationMin": 0, "active": true}
+        {"id": "SEY-84", "brand": "Seytú", "sub": "Cuidado Facial", "name": "Tónico Hidratante", "priceMXN": 280.0, "unitLabel": "1 Pieza", "durationMin": 0, "active": true},
+        // BREAS BEAUTY PRODUCTS (26 productos · Lista de Precios 2025: costMXN = Salón, priceMXN = Público)
+        {"id": "BRS-01", "brand": "Breas", "sub": "Argán", "name": "Argán Oil Shampoo 500ml", "costMXN": 217.0, "priceMXN": 304.0, "unitLabel": "500ml", "durationMin": 0, "active": true},
+        {"id": "BRS-02", "brand": "Breas", "sub": "Argán", "name": "Argán Oil Shampoo 1000ml", "costMXN": 350.0, "priceMXN": 500.0, "unitLabel": "1000ml", "durationMin": 0, "active": true},
+        {"id": "BRS-03", "brand": "Breas", "sub": "Argán", "name": "Argán Oil Conditioner 500ml", "costMXN": 217.0, "priceMXN": 304.0, "unitLabel": "500ml", "durationMin": 0, "active": true},
+        {"id": "BRS-04", "brand": "Breas", "sub": "Argán", "name": "Argán Oil Conditioner 1000ml", "costMXN": 350.0, "priceMXN": 500.0, "unitLabel": "1000ml", "durationMin": 0, "active": true},
+        {"id": "BRS-05", "brand": "Breas", "sub": "Argán", "name": "Argán Oil 100ml", "costMXN": 371.0, "priceMXN": 530.0, "unitLabel": "100ml", "durationMin": 0, "active": true},
+        {"id": "BRS-06", "brand": "Breas", "sub": "Argán", "name": "Argán Leave-In Mask 250ml", "costMXN": 238.0, "priceMXN": 340.0, "unitLabel": "250ml", "durationMin": 0, "active": true},
+        {"id": "BRS-07", "brand": "Breas", "sub": "Hyaluronic", "name": "Hyaluronic Oil Shampoo 500ml", "costMXN": 238.0, "priceMXN": 340.0, "unitLabel": "500ml", "durationMin": 0, "active": true},
+        {"id": "BRS-08", "brand": "Breas", "sub": "Hyaluronic", "name": "Hyaluronic Oil Shampoo 1000ml", "costMXN": 369.0, "priceMXN": 525.0, "unitLabel": "1000ml", "durationMin": 0, "active": true},
+        {"id": "BRS-09", "brand": "Breas", "sub": "Hyaluronic", "name": "Hyaluronic Oil Conditioner 500ml", "costMXN": 238.0, "priceMXN": 340.0, "unitLabel": "500ml", "durationMin": 0, "active": true},
+        {"id": "BRS-10", "brand": "Breas", "sub": "Hyaluronic", "name": "Hyaluronic Oil Conditioner 1000ml", "costMXN": 369.0, "priceMXN": 525.0, "unitLabel": "1000ml", "durationMin": 0, "active": true},
+        {"id": "BRS-11", "brand": "Breas", "sub": "Hyaluronic", "name": "Hyaluronic Oil 100ml", "costMXN": 380.0, "priceMXN": 543.0, "unitLabel": "100ml", "durationMin": 0, "active": true},
+        {"id": "BRS-12", "brand": "Breas", "sub": "Hyaluronic", "name": "Hyaluronic Leave-In Mask 250ml", "costMXN": 245.0, "priceMXN": 350.0, "unitLabel": "250ml", "durationMin": 0, "active": true},
+        {"id": "BRS-13", "brand": "Breas", "sub": "Platinum", "name": "Platinum Shampoo Intensive 500ml", "costMXN": 245.0, "priceMXN": 350.0, "unitLabel": "500ml", "durationMin": 0, "active": true},
+        {"id": "BRS-14", "brand": "Breas", "sub": "Platinum", "name": "Platinum Shampoo Intensive 1000ml", "costMXN": 406.0, "priceMXN": 580.0, "unitLabel": "1000ml", "durationMin": 0, "active": true},
+        {"id": "BRS-15", "brand": "Breas", "sub": "Platinum", "name": "Platinum Shampoo 500ml", "costMXN": 235.0, "priceMXN": 325.0, "unitLabel": "500ml", "durationMin": 0, "active": true},
+        {"id": "BRS-16", "brand": "Breas", "sub": "Truly", "name": "Truly Biphase 250ml", "costMXN": 245.0, "priceMXN": 350.0, "unitLabel": "250ml", "durationMin": 0, "active": true},
+        {"id": "BRS-17", "brand": "Breas", "sub": "Truly", "name": "Truly Protecting Heat 250ml", "costMXN": 210.0, "priceMXN": 300.0, "unitLabel": "250ml", "durationMin": 0, "active": true},
+        {"id": "BRS-18", "brand": "Breas", "sub": "Truly", "name": "Truly 10 Benefits 250ml", "costMXN": 217.0, "priceMXN": 310.0, "unitLabel": "250ml", "durationMin": 0, "active": true},
+        {"id": "BRS-19", "brand": "Breas", "sub": "Truly", "name": "Keratin Ampoules 12X 10ml", "costMXN": 434.0, "priceMXN": 620.0, "unitLabel": "Caja 12x10ml", "durationMin": 0, "active": true},
+        {"id": "BRS-20", "brand": "Breas", "sub": "Style", "name": "Curl Perfection 250ml", "costMXN": 277.0, "priceMXN": 395.0, "unitLabel": "250ml", "durationMin": 0, "active": true},
+        {"id": "BRS-21", "brand": "Breas", "sub": "Style", "name": "Firm Hold Gel 300ml", "costMXN": 255.0, "priceMXN": 365.0, "unitLabel": "300ml", "durationMin": 0, "active": true},
+        {"id": "BRS-22", "brand": "Breas", "sub": "Tools", "name": "Tijera de Corte 6\"", "costMXN": 0, "priceMXN": 725.0, "unitLabel": "1 Pieza", "durationMin": 0, "active": true},
+        {"id": "BRS-23", "brand": "Breas", "sub": "Tools", "name": "Tijera de Entresecar 6\"", "costMXN": 0, "priceMXN": 725.0, "unitLabel": "1 Pieza", "durationMin": 0, "active": true},
+        {"id": "BRS-24", "brand": "Breas", "sub": "Tools", "name": "Capa", "costMXN": 0, "priceMXN": 435.0, "unitLabel": "1 Pieza", "durationMin": 0, "active": true},
+        {"id": "BRS-25", "brand": "Breas", "sub": "Tools", "name": "Mandil", "costMXN": 0, "priceMXN": 435.0, "unitLabel": "1 Pieza", "durationMin": 0, "active": true},
+        {"id": "BRS-26", "brand": "Breas", "sub": "Tools", "name": "Dosificador", "costMXN": 0, "priceMXN": 40.0, "unitLabel": "1 Pieza", "durationMin": 0, "active": true}
       ];
     }
 
@@ -511,6 +553,10 @@
       const t = todayStr(0), tm = todayStr(1);
       const inventory = {};
       services.forEach(s => {
+        if (s.brand === 'Seytú' && SEYTU_COST_40_REF[s.id] !== undefined && !s.costMXN) {
+          s.costMXN = SEYTU_COST_40_REF[s.id];
+          s.costRef = '40% ref. nacional';
+        }
         inventory[s.id] = s.brand === 'Meraki'
           ? { type:'service_counter', performedCount: demo ? 4 : 0 }
           : { type:'product_stock', stock: demo ? 16 : 10, minStock: 4 };
@@ -519,7 +565,8 @@
 
       return {
         env,
-        catalogVersion: 4,
+        schemaVersion: SCHEMA_VERSION,
+        catalogVersion: 5,
         config: {
           businessName: 'Meraki Studio',
           address: 'Av. Benito Juárez 378, Col. Centro · Ciudad Juárez, Chih.',
@@ -532,7 +579,12 @@
           mainSheetUrl: DEFAULT_SHEET_URL,
           mirrorSheetUrl: ''
         },
-        branches: [{ id:'br-1', name:'Meraki Studio · Matriz Centro', address:'Av. Benito Juárez 378, Centro' }],
+        branches: [
+          { id:'br-1', name:'Meraki Studio · Matriz Centro', address:'Av. Benito Juárez 378, Centro', phone:'656 798 9207', hours:'Lun–Sáb 10:00–19:00', active:true },
+          { id:'br-2', name:'Meraki Studio 2 (Próximamente)', address:'Por definir', phone:'', hours:'Lun–Sáb 10:00–19:00', active:false }
+        ],
+        reportBranchFilter: 'ALL',
+        courseEnrollments: [],
         activeBranchId: 'br-1',
         employees,
         formerEmployees: [],
@@ -586,10 +638,10 @@
         ] : [],
         cashOuts: demo ? [{ id:'OUT-01', date:t, time:'11:20', concept:'Agua purificada y té herbal cabina', amountMXN:145, byName:'Fernanda Ruiz' }] : [],
         couponTemplates: [
-          { id:'CP-5', code:'MERAKI5', title:'5% Descuento Local', discountType:'PERCENT', value:5, active:true },
-          { id:'CP-10', code:'MERAKI10', title:'10% Descuento Bienvenida', discountType:'PERCENT', value:10, active:true },
-          { id:'CP-15', code:'MERAKI15', title:'15% Descuento VIP', discountType:'PERCENT', value:15, active:true },
-          { id:'CP-100', code:'LEALTAD100', title:'$100 MXN Bono Clienta', discountType:'FIXED', value:100, active:true }
+          { id:'CP-5', code:'MERAKI5', title:'5% Descuento Local', discountType:'PERCENT', value:5, validDays:30, expiresAt:addDays(t,30), minSpendMXN:0, maxUses:0, usedCount:0, stackable:false, scope:'ALL', active:true },
+          { id:'CP-10', code:'MERAKI10', title:'10% Descuento Bienvenida', discountType:'PERCENT', value:10, validDays:15, expiresAt:addDays(t,15), minSpendMXN:0, maxUses:0, usedCount:0, stackable:false, scope:'ALL', active:true },
+          { id:'CP-15', code:'MERAKI15', title:'15% Descuento VIP', discountType:'PERCENT', value:15, validDays:10, expiresAt:addDays(t,10), minSpendMXN:500, maxUses:0, usedCount:0, stackable:false, scope:'Meraki', active:true },
+          { id:'CP-100', code:'LEALTAD100', title:'$100 MXN Bono Clienta', discountType:'FIXED', value:100, validDays:15, expiresAt:addDays(t,15), minSpendMXN:400, maxUses:0, usedCount:0, stackable:false, scope:'ALL', active:true }
         ],
         couponRequests: [],
         referrals: [
@@ -675,12 +727,23 @@
         if (raw) {
           const p = JSON.parse(raw);
           const b = createInitialState(env);
-          const mergedServices = [...b.services];
-          if (p.catalogVersion === 4 && Array.isArray(p.services)) {
+          const mergedServices = b.services.map(sv => {
+            if (sv.brand === 'Seytú' && SEYTU_COST_40_REF[sv.id] !== undefined && !sv.costMXN) {
+              return { ...sv, costMXN: SEYTU_COST_40_REF[sv.id], costRef: '40% ref. nacional' };
+            }
+            return sv;
+          });
+          if (Array.isArray(p.services)) {
             p.services.forEach(ps => {
               const i = mergedServices.findIndex(x => x.id === ps.id);
               if (i >= 0 && mergedServices[i].name === ps.name) {
-                mergedServices[i] = { ...mergedServices[i], priceMXN: ps.priceMXN, active: ps.active };
+                mergedServices[i] = {
+                  ...mergedServices[i],
+                  priceMXN: ps.priceMXN,
+                  active: ps.active,
+                  costMXN: (ps.costMXN !== undefined && ps.costMXN !== null && ps.costMXN !== '') ? Number(ps.costMXN) : (mergedServices[i].costMXN || 0),
+                  boxCostMXN: (ps.boxCostMXN !== undefined && ps.boxCostMXN !== null && ps.boxCostMXN !== '') ? Number(ps.boxCostMXN) : (mergedServices[i].boxCostMXN || 0)
+                };
               }
             });
           }
@@ -707,11 +770,37 @@
             if (pmMap[paymentMethod]) paymentMethod = pmMap[paymentMethod];
             return { email:'', curp:'', nss:'', bankName:'', bankAccount:'', serviceCategories:[], ...(baseEm || {}), ...em, roles, payFrequency, paymentMethod };
           });
+          // Migración segura v1 -> v2 (conserva todos los datos reales)
+          const mergedBranches = Array.isArray(p.branches) && p.branches.length
+            ? p.branches.map(br => ({ active:true, phone:'', hours:'Lun–Sáb 10:00–19:00', ...br }))
+            : b.branches;
+          const mergedCoupons = Array.isArray(p.couponTemplates) && p.couponTemplates.length
+            ? p.couponTemplates.map(cp => ({
+                validDays: Number(cp.validDays || 0),
+                expiresAt: cp.expiresAt || '',
+                minSpendMXN: Number(cp.minSpendMXN || 0),
+                maxUses: Number(cp.maxUses || 0),
+                usedCount: Number(cp.usedCount || 0),
+                stackable: Boolean(cp.stackable),
+                scope: cp.scope || 'ALL',
+                ...cp
+              }))
+            : b.couponTemplates;
           return {
             ...b, ...p,
+            schemaVersion: SCHEMA_VERSION,
+            catalogVersion: 5,
+            branches: mergedBranches,
+            activeBranchId: mergedBranches.some(br => br.id === p.activeBranchId) ? p.activeBranchId : mergedBranches[0].id,
+            reportBranchFilter: p.reportBranchFilter || 'ALL',
+            couponTemplates: mergedCoupons,
+            courseEnrollments: Array.isArray(p.courseEnrollments) ? p.courseEnrollments : [],
             services: mergedServices,
             inventory: mergedInv,
             employees: mergedEmps,
+            sales: (Array.isArray(p.sales) ? p.sales : []).map(sl => ({ branchId: 'br-1', ...sl })),
+            cashOuts: (Array.isArray(p.cashOuts) ? p.cashOuts : []).map(co => ({ branchId: 'br-1', ...co })),
+            appointments: (Array.isArray(p.appointments) ? p.appointments : []).map(ap => ({ branchId: 'br-1', ...ap })),
             formerEmployees: Array.isArray(p.formerEmployees) ? p.formerEmployees : [],
             hotmartCourses: Array.isArray(p.hotmartCourses) && p.hotmartCourses.length ? p.hotmartCourses : b.hotmartCourses,
             inPersonCourses: Array.isArray(p.inPersonCourses) ? p.inPersonCourses : b.inPersonCourses,
@@ -779,6 +868,8 @@
           removedCourseIds: [],
           hotmartCourses: st.hotmartCourses || [],
           inPersonCourses: st.inPersonCourses || [],
+          branches: (st.branches || []).filter(br => br.active !== false),
+          schemaVersion: SCHEMA_VERSION,
           publicWebUrl: st.config.publicWebUrl || DEFAULT_PUBLIC_WEB
         }));
 
@@ -926,7 +1017,9 @@
             cloudState: state,
             tables: {
               Ventas_SAT: state.sales, Asistencia: state.attendance, Citas: state.appointments,
-              Clientas_CRM: state.clients, Publicaciones_Web: promos, Referidos: state.referrals
+              Clientas_CRM: state.clients, Publicaciones_Web: promos, Referidos: state.referrals,
+              Cupones: state.couponTemplates || [], Sucursales: state.branches || [],
+              Inscripciones_Cursos: state.courseEnrollments || []
             }
           })
         });
@@ -964,12 +1057,70 @@
           activeEnv = targetEnv;
           localStorage.setItem(KEYS.ENV, activeEnv);
           const base = createInitialState(targetEnv);
+          const p = data.state || {};
+          // Migración segura v1 -> v2 al bajar de Google Sheets (preserva todo lo publicado)
+          const mergedServices = base.services.map(sv => {
+            if (sv.brand === 'Seytú' && SEYTU_COST_40_REF[sv.id] !== undefined && !sv.costMXN) {
+              return { ...sv, costMXN: SEYTU_COST_40_REF[sv.id], costRef: '40% ref. nacional' };
+            }
+            return sv;
+          });
+          if (Array.isArray(p.services)) {
+            p.services.forEach(ps => {
+              const i = mergedServices.findIndex(x => x.id === ps.id);
+              if (i >= 0) {
+                mergedServices[i] = {
+                  ...mergedServices[i],
+                  priceMXN: ps.priceMXN,
+                  active: ps.active,
+                  costMXN: (ps.costMXN !== undefined && ps.costMXN !== null && ps.costMXN !== '') ? Number(ps.costMXN) : (mergedServices[i].costMXN || 0),
+                  boxCostMXN: (ps.boxCostMXN !== undefined && ps.boxCostMXN !== null && ps.boxCostMXN !== '') ? Number(ps.boxCostMXN) : (mergedServices[i].boxCostMXN || 0)
+                };
+              } else if (ps && ps.id) {
+                mergedServices.push(ps);
+              }
+            });
+          }
+          const mergedInv = { ...base.inventory, ...(p.inventory || {}) };
+          mergedServices.forEach(sv => {
+            if (!mergedInv[sv.id]) {
+              mergedInv[sv.id] = sv.brand === 'Meraki'
+                ? { type:'service_counter', performedCount: 0 }
+                : { type:'product_stock', stock: targetEnv === 'DEMO' ? 12 : 0, minStock: 4 };
+            }
+          });
+          const mergedBranches = Array.isArray(p.branches) && p.branches.length
+            ? [...p.branches.map(br => ({ active:true, phone:'', hours:'Lun–Sáb 10:00–19:00', ...br }))]
+            : [...base.branches];
+          if (!mergedBranches.some(br => br.id === 'br-2')) {
+            const br2 = base.branches.find(br => br.id === 'br-2');
+            if (br2) mergedBranches.push(br2);
+          }
+          const mergedCoupons = Array.isArray(p.couponTemplates) && p.couponTemplates.length
+            ? p.couponTemplates.map(cp => ({
+                validDays: Number(cp.validDays || 0), expiresAt: cp.expiresAt || '',
+                minSpendMXN: Number(cp.minSpendMXN || 0), maxUses: Number(cp.maxUses || 0),
+                usedCount: Number(cp.usedCount || 0), stackable: Boolean(cp.stackable),
+                scope: cp.scope || 'ALL', ...cp
+              }))
+            : base.couponTemplates;
           state = {
             ...base,
-            ...data.state,
+            ...p,
+            schemaVersion: SCHEMA_VERSION,
+            catalogVersion: 5,
             env: targetEnv,
-            config: { ...base.config, ...(data.state.config || {}) },
-            agencyAccount: { ...base.agencyAccount, ...(data.state.agencyAccount || {}) }
+            services: mergedServices,
+            inventory: mergedInv,
+            branches: mergedBranches,
+            activeBranchId: mergedBranches.some(br => br.id === p.activeBranchId) ? p.activeBranchId : mergedBranches[0].id,
+            couponTemplates: mergedCoupons,
+            courseEnrollments: Array.isArray(p.courseEnrollments) ? p.courseEnrollments : [],
+            sales: (Array.isArray(p.sales) ? p.sales : []).map(sl => ({ branchId:'br-1', ...sl })),
+            cashOuts: (Array.isArray(p.cashOuts) ? p.cashOuts : []).map(co => ({ branchId:'br-1', ...co })),
+            appointments: (Array.isArray(p.appointments) ? p.appointments : []).map(ap => ({ branchId:'br-1', ...ap })),
+            config: { ...base.config, ...(p.config || {}) },
+            agencyAccount: { ...base.agencyAccount, ...(p.agencyAccount || {}) }
           };
           state.updatedAt = cloudUpdated || new Date().toISOString();
           state.lastSyncAt = `${todayStr()} ${nowTime()}`;
@@ -1630,12 +1781,23 @@ Redes: @merakistudiojrz`;
       closeModal(); render();
     };
 
+    window.clearPosCoupon = () => { posCoupon = null; showToast('Cupón removido', 'info'); render(); };
     window.applyPosCoupon = () => {
-      const code = document.getElementById('pos-cp-inp').value.trim().toUpperCase();
-      const tpl = state.couponTemplates.find(c => c.code === code && c.active);
-      if (!tpl) return showToast('Cupón inválido', 'error');
-      if (ROLES[currentUser.role].level >= 3 || state.couponRequests.some(r => r.code === code && r.status === 'APPROVED')) {
-        posCoupon = tpl; showToast(`Cupón ${code} aplicado`); render();
+      const code = (document.getElementById('pos-cp-inp')?.value || '').trim().toUpperCase();
+      if (!code) return showToast('Escribe un código de cupón', 'warn');
+      const tpl = (state.couponTemplates || []).find(c => String(c.code || '').toUpperCase() === code && c.active !== false);
+      if (!tpl) return showToast('Cupón inválido o pausado', 'error');
+      if (tpl.expiresAt && todayStr() > tpl.expiresAt) return showToast(`Cupón venció el ${tpl.expiresAt}`, 'error');
+      if (tpl.maxUses > 0 && (tpl.usedCount || 0) >= tpl.maxUses) return showToast('Cupón agotó su límite de usos', 'error');
+      const gross = posCart.reduce((a, i) => a + i.unitPriceMXN * i.qty, 0);
+      if (tpl.minSpendMXN > 0 && gross < tpl.minSpendMXN) return showToast(`Compra mínima requerida: ${fmtMXN(tpl.minSpendMXN)}`, 'warn');
+      if (tpl.scope && tpl.scope !== 'ALL' && !posCart.some(i => i.brand === tpl.scope)) {
+        return showToast(`Este cupón aplica solo a ${tpl.scope}`, 'warn');
+      }
+      if (getEmpMaxLevel(currentUser) >= 3 || state.couponRequests.some(r => r.code === code && r.status === 'APPROVED')) {
+        posCoupon = tpl;
+        const valTxt = tpl.discountType === 'PERCENT' ? `${tpl.value}%` : fmtMXN(tpl.value);
+        showToast(`Cupón ${code} aplicado (${valTxt} desc.)`); render();
       } else {
         state.couponRequests.unshift({ id:'REQ-'+Date.now(), code, clientName:posClientName||'Mostrador', requestedBy:currentUser.name, status:'PENDING', createdAt:nowTime() });
         saveState(); showToast(`Solicitado a Manager: ${code}`, 'warn'); render();
@@ -1680,14 +1842,35 @@ Redes: @merakistudiojrz`;
       return { tip, tipSplit, specTotals, specIds };
     }
 
+    function getItemCostMXN(it) {
+      const sv = state.services.find(x => x.id === it.serviceId);
+      if (!sv) return 0;
+      if (it.isBox && sv.boxCostMXN) return Number(sv.boxCostMXN) || 0;
+      return Number(sv.costMXN) || 0;
+    }
+    function calcSaleCostProfit(sale) {
+      const items = sale.items || [];
+      let cost = 0, trackedRevenue = 0;
+      items.forEach(it => {
+        const c = Number(it.unitCostMXN !== undefined ? it.unitCostMXN : getItemCostMXN(it)) || 0;
+        const q = Number(it.qty || 1);
+        if (c > 0) { cost += c * q; trackedRevenue += (Number(it.unitPriceMXN || 0) * q); }
+      });
+      const total = Number(sale.totalMXN || 0);
+      return { costMXN: cost, trackedRevenue, profitMXN: total - cost };
+    }
     function calcPos() {
       const gross = posCart.reduce((a, i) => a + i.unitPriceMXN * i.qty, 0);
-      const disc = posCoupon ? (posCoupon.discountType === 'PERCENT' ? gross * (posCoupon.value / 100) : Math.min(gross, posCoupon.value)) : 0;
+      const scopeBase = (posCoupon && posCoupon.scope && posCoupon.scope !== 'ALL')
+        ? posCart.filter(i => i.brand === posCoupon.scope).reduce((a, i) => a + i.unitPriceMXN * i.qty, 0)
+        : gross;
+      const disc = posCoupon ? (posCoupon.discountType === 'PERCENT' ? scopeBase * (posCoupon.value / 100) : Math.min(scopeBase, posCoupon.value)) : 0;
+      const costTotal = posCart.reduce((a, i) => a + getItemCostMXN(i) * (i.qty || 1), 0);
       const tot = Math.max(0, gross - disc), ivaR = Number(state.config.ivaRate) || 0.08;
       const sub = tot / (1 + ivaR), iva = tot - sub;
       const tb = getTipBreakdown(tot);
       const grand = tot + tb.tip;
-      return { gross, disc, tot, sub, iva, ivaR, tip: tb.tip, tipSplit: tb.tipSplit, specTotals: tb.specTotals, specIds: tb.specIds, grand, grandUSD: toUSD(grand) };
+      return { gross, disc, tot, sub, iva, ivaR, costTotal, profitEst: tot - costTotal, tip: tb.tip, tipSplit: tb.tipSplit, specTotals: tb.specTotals, specIds: tb.specIds, grand, grandUSD: toUSD(grand) };
     }
 
     window.finishSale = () => {
@@ -1696,14 +1879,22 @@ Redes: @merakistudiojrz`;
       if (!posCart.length) return showToast('Ticket vacío', 'warn');
       const t = calcPos(), rate = Number(state.config.exchangeRate) || 18, isUSD = posMethod === 'Efectivo USD';
       const cName = posClientName.trim() || 'Clienta General', cPhone = posClientPhone.trim();
+      const saleItems = posCart.map(x => ({ ...x, unitCostMXN: Number(getItemCostMXN(x).toFixed(2)) }));
       const sale = {
         id: 'VTA-' + (2000 + state.sales.length + 1), date: todayStr(), time: nowTime(),
-        clientName: cName, clientPhone: cPhone, items: posCart.map(x => ({ ...x })),
+        branchId: state.activeBranchId || 'br-1',
+        clientName: cName, clientPhone: cPhone, items: saleItems,
         subtotalMXN: Number(t.sub.toFixed(2)), ivaMXN: Number(t.iva.toFixed(2)), ivaRate: t.ivaR,
-        discountMXN: Number(t.disc.toFixed(2)), tipMXN: Number(t.tip.toFixed(2)), tipMode: posTipMode, tipSplit: t.tipSplit, totalMXN: Number(t.tot.toFixed(2)),
+        discountMXN: Number(t.disc.toFixed(2)), couponCode: posCoupon?.code || '',
+        costMXN: Number(t.costTotal.toFixed(2)), profitMXN: Number((t.tot - t.costTotal).toFixed(2)),
+        tipMXN: Number(t.tip.toFixed(2)), tipMode: posTipMode, tipSplit: t.tipSplit, totalMXN: Number(t.tot.toFixed(2)),
         paymentMethod: posMethod, currencyUsed: isUSD ? 'USD' : 'MXN', exchangeRate: rate,
         cashierId: currentUser.id, cashierName: currentUser.name, cashierRole: currentUser.role
       };
+      if (posCoupon && !posCoupon.isStamp && posCoupon.id) {
+        const cRef = (state.couponTemplates || []).find(c => c.id === posCoupon.id);
+        if (cRef) cRef.usedCount = (cRef.usedCount || 0) + 1;
+      }
       state.sales.unshift(sale);
       posCart.forEach(i => {
         const inv = state.inventory[i.serviceId];
@@ -1790,7 +1981,7 @@ Redes: @merakistudiojrz`;
     };
     window.addPromo = e => {
       e.preventDefault();
-      if (state.webPromos.length >= 5) return showToast('Máximo 5 promociones en index.html', 'warn');
+      if (state.webPromos.length >= 6) return showToast('Máximo 6 promociones en index.html', 'warn');
       let serviceIds = [], serviceNames = [], originalPrice = 0;
       if (promoDraftMode === 'service') {
         const sid = document.getElementById('wp-srv1')?.value || '';
@@ -2441,7 +2632,12 @@ Redes: @merakistudiojrz`;
         <div class="space-y-5">
           <div class="bg-[#fffdfb] rounded-3xl p-5 border border-arena shadow-tarjeta flex flex-wrap justify-between items-center gap-3">
             <div>
-              <div class="text-sm font-extrabold">Caja: ${state.register.isOpen ? '<span class="text-bosque">ABIERTA</span>' : '<span class="text-vino">CERRADA</span>'}</div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="text-sm font-extrabold">Caja: ${state.register.isOpen ? '<span class="text-bosque">ABIERTA</span>' : '<span class="text-vino">CERRADA</span>'}</div>
+                <select onchange="setActiveBranch(this.value)" class="px-2.5 py-1 rounded-full border border-dorado/60 bg-doradoSuave text-[11px] font-bold text-tinta">
+                  ${(state.branches||[]).map(br=>`<option value="${br.id}" ${br.id===state.activeBranchId?'selected':''}>📍 ${esc(br.name)}</option>`).join('')}
+                </select>
+              </div>
               <div class="text-xs text-tintaSuave">${state.register.isOpen ? `Fondo: <b>${fmtMXN(state.register.openingMXN)}</b> · Esperado: <b>${fmtMXN(exp.expMXN)}</b>${exp.expUSD>0?` / <b>${fmtUSD(exp.expUSD)}</b>`:''} · Auto-bloqueo 5 min` : '¿Dejas dinero para cambio en pesos (MXN)?'}</div>
               ${(() => {
                 const dutyCash = state.employees.filter(e => e.active && empHasRole(e, 'CASHIER') && isEmpWorkingOn(e.id, todayStr()));
@@ -2505,11 +2701,11 @@ Redes: @merakistudiojrz`;
               <div class="bg-[#fffdfb] rounded-3xl p-5 border border-arena shadow-tarjeta space-y-4">
                 <div class="flex flex-wrap justify-between gap-2">
                   <div class="flex flex-wrap gap-1.5">
-                    ${['TODOS','Meraki','Omnilife','Seytú'].map(b => `<button type="button" onclick="setPosBrand('${b}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${posBrand===b?'bg-vino text-white':'bg-cremaSuave text-tinta'}">${b}</button>`).join('')}
+                    ${['TODOS','Meraki','Omnilife','Seytú','Breas'].map(b => `<button type="button" onclick="setPosBrand('${b}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${posBrand===b?'bg-vino text-white':'bg-cremaSuave text-tinta'}">${b==='Breas'?`<img src="${BREAS_LOGO_URL}" alt="Breas" class="inline w-4 h-4 rounded-full object-cover mr-1 -mt-0.5" />`:''}${b}</button>`).join('')}
                   </div>
                   <button type="button" onclick="openCustomCharge()" class="px-3.5 py-1.5 rounded-full bg-doradoSuave border border-dorado text-xs font-extrabold cursor-pointer">+ Cobro Libre ($X)</button>
                 </div>
-                <input type="text" value="${esc(posSearch)}" oninput="setPosSearch(this.value)" placeholder="Buscar servicio Meraki, unidad Omnilife o cosmético Seytú..." class="w-full px-4 py-2 rounded-2xl border border-arena bg-crema text-xs" />
+                <input type="text" value="${esc(posSearch)}" oninput="setPosSearch(this.value)" placeholder="Buscar servicio Meraki, Omnilife, Seytú o Breas..." class="w-full px-4 py-2 rounded-2xl border border-arena bg-crema text-xs" />
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[430px] overflow-y-auto pr-1">
                   ${cat.map(s => {
                     const inv = state.inventory[s.id], isP = inv?.type === 'product_stock';
@@ -2552,7 +2748,10 @@ Redes: @merakistudiojrz`;
                   </div>
                 `).join('')}
               </div>
-              <div class="flex gap-1.5 text-xs"><input type="text" id="pos-cp-inp" placeholder="Cupón (MERAKI5/10/15)" class="flex-1 px-3 py-1.5 rounded-xl border border-arena bg-crema uppercase" /><button type="button" onclick="applyPosCoupon()" class="px-3 py-1.5 rounded-xl bg-cremaSuave font-bold cursor-pointer">Aplicar</button></div>
+              <div class="space-y-1.5">
+                <div class="flex gap-1.5 text-xs"><input type="text" id="pos-cp-inp" placeholder="Código de cupón" class="flex-1 px-3 py-1.5 rounded-xl border border-arena bg-crema uppercase" /><button type="button" onclick="applyPosCoupon()" class="px-3 py-1.5 rounded-xl bg-cremaSuave font-bold cursor-pointer">Aplicar</button></div>
+                ${posCoupon ? `<div class="flex justify-between items-center px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-bosqueOscuro"><span>🎟️ ${esc(posCoupon.code)} (${posCoupon.discountType==='PERCENT'?posCoupon.value+'%':fmtMXN(posCoupon.value)})${posCoupon.expiresAt?` · vence ${posCoupon.expiresAt}`:''}</span><button type="button" onclick="clearPosCoupon()" class="text-vino cursor-pointer">✕</button></div>` : ''}
+              </div>
               <div class="p-3 rounded-2xl bg-cremaSuave border border-arena space-y-2 text-xs">
                 <div class="flex flex-wrap justify-between items-center gap-1">
                   <b class="text-[10px] uppercase text-vino">Propina justa (se refleja privada)</b>
@@ -2588,6 +2787,7 @@ Redes: @merakistudiojrz`;
               <div class="bg-tinta text-white rounded-2xl p-4 space-y-1 text-xs">
                 <div class="flex justify-between text-doradoSuave"><span>Subtotal + IVA (${Math.round(tot.ivaR*100)}%):</span><span>${fmtMXN(tot.sub)} + ${fmtMXN(tot.iva)}</span></div>
                 ${tot.disc>0?`<div class="flex justify-between text-emerald-300"><span>Descuento:</span><span>-${fmtMXN(tot.disc)}</span></div>`:''}
+                ${tot.costTotal>0?`<div class="flex justify-between text-[10px] text-amber-200/90"><span>Recompra costo / Ganancia est.:</span><span>${fmtMXN(tot.costTotal)} / ${fmtMXN(tot.profitEst)}</span></div>`:''}
                 <div class="flex justify-between pt-2 border-t border-white/15 text-lg font-extrabold"><span>TOTAL MXN:</span><span>${fmtMXN(tot.grand)}</span></div>
                 <div class="flex justify-between text-emerald-300 font-bold"><span>Equivalente USD:</span><span>${fmtUSD(tot.grandUSD)}</span></div>
               </div>
@@ -2734,8 +2934,9 @@ Redes: @merakistudiojrz`;
 
     function viewManager() {
       const subs = [
-        { id:'horarios', lbl:'🗓️ Horarios' }, { id:'corte', lbl:'🧾 Corte' }, { id:'precios', lbl:'🏷️ Precios' },
-        { id:'inventario', lbl:'📦 Inventario' }, { id:'cupones', lbl:'🎟️ Cupones' }, { id:'web', lbl:'🏷️ Ofertas' }, { id:'metricas', lbl:'📊 Métricas' }
+        { id:'horarios', lbl:'🗓️ Horarios' }, { id:'corte', lbl:'🧾 Corte' }, { id:'precios', lbl:'🏷️ Precios & Costos' },
+        { id:'inventario', lbl:'📦 Inventario' }, { id:'cupones', lbl:'🎟️ Cupones' }, { id:'web', lbl:'🏷️ Ofertas' },
+        { id:'sucursales', lbl:'📍 Sucursales' }, { id:'metricas', lbl:'📊 Métricas' }
       ];
       const wk = state.scheduleWeeks[state.selectedWeekIdx] || state.scheduleWeeks[0];
       let body = '';
@@ -2752,15 +2953,84 @@ Redes: @merakistudiojrz`;
           </div>
         `;
       } else if (mgrSubTab === 'corte') {
-        const ts = state.sales.filter(s => s.date === todayStr());
-        body = `<div class="space-y-3 text-xs"><div class="grid grid-cols-3 gap-3"><div class="p-3 rounded-2xl bg-cremaSuave"><span>Ventas Hoy</span><b class="block text-lg">${fmtMXN(ts.reduce((a,s)=>a+s.totalMXN,0))}</b></div><div class="p-3 rounded-2xl bg-cremaSuave"><span>Propinas</span><b class="block text-lg text-vino">${fmtMXN(ts.reduce((a,s)=>a+(s.tipMXN||0),0))}</b></div><div class="p-3 rounded-2xl bg-cremaSuave"><span>Tickets</span><b class="block text-lg">${ts.length}</b></div></div>${ts.map(s=>`<div class="p-3 rounded-2xl bg-crema border border-arena flex justify-between"><span><b>${s.id}</b> · ${esc(s.clientName)} (${esc(s.paymentMethod)}) · Cobró: <b>${esc(s.cashierName)}</b></span><b>${fmtMXN(s.totalMXN)}</b></div>`).join('')}</div>`;
+        const brF = state.reportBranchFilter || 'ALL';
+        const ts = state.sales.filter(s => s.date === todayStr() && (brF === 'ALL' || (s.branchId || 'br-1') === brF));
+        const totalIn = ts.reduce((a,s)=>a+Number(s.totalMXN||0),0);
+        const totalRecompra = ts.reduce((a,s)=>a+calcSaleCostProfit(s).costMXN,0);
+        const totalGanancia = totalIn - totalRecompra;
+        body = `<div class="space-y-3 text-xs">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <b>Corte de Hoy (${todayStr()})</b>
+            <select onchange="setReportBranchFilter(this.value)" class="px-3 py-1.5 rounded-xl border border-arena bg-crema font-bold">
+              <option value="ALL" ${brF==='ALL'?'selected':''}>Consolidado Total</option>
+              ${(state.branches||[]).map(br=>`<option value="${br.id}" ${brF===br.id?'selected':''}>${esc(br.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <div class="p-3 rounded-2xl bg-cremaSuave"><span>Ingreso Público</span><b class="block text-lg">${fmtMXN(totalIn)}</b></div>
+            <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200"><span>Fondo Recompra</span><b class="block text-lg text-amber-900">${fmtMXN(totalRecompra)}</b></div>
+            <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200"><span>Ganancia Real</span><b class="block text-lg text-bosqueOscuro">${fmtMXN(totalGanancia)}</b></div>
+            <div class="p-3 rounded-2xl bg-cremaSuave"><span>Propinas</span><b class="block text-lg text-vino">${fmtMXN(ts.reduce((a,s)=>a+(s.tipMXN||0),0))}</b></div>
+            <div class="p-3 rounded-2xl bg-cremaSuave"><span>Tickets</span><b class="block text-lg">${ts.length}</b></div>
+          </div>
+          <p class="text-[10px] text-tintaSuave">El Fondo de Recompra suma los costos cargados en <b>Precios &amp; Costos</b> (Breas precio salón, Seytú/Omnilife -40%).</p>
+          ${ts.map(s=>{ const cp=calcSaleCostProfit(s); return `<div class="p-3 rounded-2xl bg-crema border border-arena flex flex-wrap justify-between gap-2"><span><b>${s.id}</b> · ${esc(s.clientName)} (${esc(s.paymentMethod)}) · Cobró: <b>${esc(s.cashierName)}</b>${s.couponCode?` · <span class="text-bosqueOscuro font-bold">🎟️ ${esc(s.couponCode)}</span>`:''}</span><span><b>${fmtMXN(s.totalMXN)}</b>${cp.costMXN>0?` <span class="text-[10px] text-tintaSuave">(Recompra ${fmtMXN(cp.costMXN)} · Gan. ${fmtMXN(cp.profitMXN)})</span>`:''}</span></div>`; }).join('')}
+        </div>`;
       } else if (mgrSubTab === 'precios') {
-        body = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-h-[460px] overflow-y-auto text-xs">${state.services.map(s=>`<div class="p-3 rounded-2xl border border-arena bg-crema space-y-1.5"><div class="flex justify-between"><b class="text-vino">${s.brand}</b><button type="button" onclick="togSrv('${s.id}')" class="px-2 py-0.5 rounded font-bold cursor-pointer ${s.active?'bg-amber-200':'bg-vino text-white'}">${s.active?'Pausar':'Activar'}</button></div><div class="font-bold">${esc(s.name)}</div><div class="flex justify-between items-center"><input type="number" value="${s.priceMXN}" onchange="updPrice('${s.id}',this.value)" class="w-20 px-2 py-1 rounded border bg-white font-bold" /><span>${fmtUSD(toUSD(s.priceMXN))}</span></div></div>`).join('')}</div>`;
+        body = `<div class="space-y-2 text-xs">
+          <p class="text-[11px] text-tintaSuave">Precios al público de <b>Omnilife</b> y <b>Seytú</b> se conservan intactos. Edita aquí el <b>Costo / 40%</b> para calcular recompra y ganancia real en Corte.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-h-[460px] overflow-y-auto">${state.services.map(s=>{
+            const c = Number(s.costMXN||0), p = Number(s.priceMXN||0), g = p - c;
+            return `<div class="p-3 rounded-2xl border border-arena bg-crema space-y-1.5">
+              <div class="flex justify-between"><b class="text-vino">${s.brand}</b><button type="button" onclick="togSrv('${s.id}')" class="px-2 py-0.5 rounded font-bold cursor-pointer ${s.active?'bg-amber-200':'bg-vino text-white'}">${s.active?'Pausar':'Activar'}</button></div>
+              <div class="font-bold truncate">${esc(s.name)}</div>
+              <div class="grid grid-cols-2 gap-1.5 items-center">
+                <label class="text-[10px] text-tintaSuave">Público $<input type="number" step="0.01" value="${p}" onchange="updPrice('${s.id}',this.value)" class="w-full px-2 py-1 rounded border bg-white font-bold text-tinta" /></label>
+                <label class="text-[10px] text-tintaSuave">${s.brand==='Breas'?'Salón $':'Costo 40% $'}<input type="number" step="0.01" value="${c}" onchange="updCost('${s.id}',this.value)" class="w-full px-2 py-1 rounded border bg-white font-bold text-amber-900" /></label>
+              </div>
+              <div class="flex justify-between text-[10px]"><span>${fmtUSD(toUSD(p))}</span>${c>0?`<b class="text-bosqueOscuro">Ganancia: ${fmtMXN(g)}</b>`:'<span class="text-tintaSuave">Sin costo cargado</span>'}</div>
+            </div>`;
+          }).join('')}</div>
+        </div>`;
       } else if (mgrSubTab === 'inventario') {
         body = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[480px] overflow-y-auto text-xs">${state.services.filter(s=>s.brand!=='Meraki').map(p=>{const inv=state.inventory[p.id]||{stock:0,minStock:4};const low=inv.stock<=inv.minStock;return `<div class="p-3.5 rounded-2xl border ${low?'border-vino bg-vinoClaro/40':'border-arena bg-crema'} flex justify-between items-center gap-3"><div class="min-w-0"><b class="block truncate">${esc(p.name)}</b><div class="text-[10px] text-tintaSuave">${p.brand} · ${esc(p.sub)} ${low?'· <span class="text-vino font-bold">Bajo</span>':''}</div></div><div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="adjStock('${p.id}',-1)" class="w-8 h-8 rounded-xl bg-white border border-arena font-bold cursor-pointer hover:bg-cremaSuave">-</button><span class="min-w-[44px] h-8 px-2 rounded-xl border ${low?'bg-vino text-white border-vinoOscuro':'bg-white text-tinta border-arena'} flex items-center justify-center font-extrabold tabular-nums">${inv.stock}</span><button type="button" onclick="adjStock('${p.id}',1)" class="w-8 h-8 rounded-xl bg-bosque text-white font-bold cursor-pointer hover:bg-bosqueOscuro">+</button></div></div>`;}).join('')}</div>`;
       } else if (mgrSubTab === 'cupones') {
         const reqs = state.couponRequests.filter(r => r.status === 'PENDING');
-        body = `<div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs"><div class="space-y-2"><b>Solicitudes de Caja</b>${!reqs.length?'<p class="text-tintaSuave">Sin pendientes.</p>':reqs.map(r=>`<div class="p-3 rounded-2xl bg-doradoSuave border border-dorado flex justify-between items-center"><span><b>${r.code}</b> · ${esc(r.clientName)}</span><div class="flex gap-1"><button type="button" onclick="resCoupon('${r.id}','APPROVED')" class="px-2.5 py-1 rounded bg-bosque text-white font-bold cursor-pointer">OK</button><button type="button" onclick="resCoupon('${r.id}','REJECTED')" class="px-2.5 py-1 rounded bg-vino text-white font-bold cursor-pointer">X</button></div></div>`).join('')}</div><div class="space-y-2"><b>Red Aliados</b>${state.referrals.map(f=>`<div class="p-3 rounded-2xl bg-crema border border-arena flex justify-between"><span><b>${esc(f.name)}</b> (${esc(f.niche)})</span><b>${f.count} ref</b></div>`).join('')}</div></div>`;
+        const cps = state.couponTemplates || [];
+        body = `<div class="space-y-5 text-xs">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div><b class="text-sm block">Gestión de Cupones (${cps.length})</b><span class="text-[11px] text-tintaSuave">Crea cupones por <b>$</b> o <b>%</b>, vigencia en días, reglas combinables y aplícalos en Caja.</span></div>
+            <button type="button" onclick="openCouponModal()" class="px-4 py-2 rounded-xl bg-vino text-white font-bold cursor-pointer">+ Crear Cupón</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${cps.map(cp => {
+              const exp = cp.expiresAt && todayStr() > cp.expiresAt;
+              const valStr = cp.discountType === 'PERCENT' ? `${cp.value}% de descuento` : `${fmtMXN(cp.value)} de descuento`;
+              return `<div class="p-3.5 rounded-2xl border ${exp?'border-rose-300 bg-rose-50/40':cp.active?'border-arena bg-crema':'border-arena bg-crema/50 opacity-75'} space-y-2">
+                <div class="flex justify-between items-start gap-2">
+                  <div>
+                    <b class="text-sm text-vino tracking-wide">${esc(cp.code)}</b>
+                    <div class="font-bold text-tinta">Válido por ${valStr}</div>
+                    <div class="text-[10px] text-tintaSuave">${esc(cp.title||'')} · Aplica: <b>${cp.scope==='ALL'?'Todo':cp.scope}</b>${cp.minSpendMXN>0?` · Mín. ${fmtMXN(cp.minSpendMXN)}`:''}${cp.stackable?' · Combinable':''}</div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${exp?'bg-rose-100 text-rose-700':cp.active?'bg-emerald-100 text-bosqueOscuro':'bg-arena'}">${exp?'Vencido':cp.active?'Activo':'Pausado'}</span>
+                </div>
+                <div class="flex flex-wrap justify-between items-center gap-2 pt-1 border-t border-arena/70">
+                  <span class="text-[10px] font-semibold text-tintaSuave">${cp.expiresAt?`Válido hasta ${cp.expiresAt}`:'Sin vencimiento'} · Usos: ${cp.usedCount||0}${cp.maxUses>0?`/${cp.maxUses}`:''}</span>
+                  <div class="flex gap-1">
+                    <button type="button" onclick="openCouponModal('${cp.id}')" class="px-2 py-1 rounded bg-white border border-arena font-bold cursor-pointer">Editar</button>
+                    <button type="button" onclick="togCoupon('${cp.id}')" class="px-2 py-1 rounded font-bold cursor-pointer ${cp.active?'bg-amber-100 text-amber-900':'bg-emerald-100 text-bosqueOscuro'}">${cp.active?'Pausar':'Activar'}</button>
+                    <button type="button" onclick="delCoupon('${cp.id}')" class="px-2 py-1 rounded bg-vinoClaro text-vino font-bold cursor-pointer">✕</button>
+                  </div>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-arena">
+            <div class="space-y-2"><b>Solicitudes de Caja</b>${!reqs.length?'<p class="text-tintaSuave">Sin pendientes.</p>':reqs.map(r=>`<div class="p-3 rounded-2xl bg-doradoSuave border border-dorado flex justify-between items-center"><span><b>${r.code}</b> · ${esc(r.clientName)}</span><div class="flex gap-1"><button type="button" onclick="resCoupon('${r.id}','APPROVED')" class="px-2.5 py-1 rounded bg-bosque text-white font-bold cursor-pointer">OK</button><button type="button" onclick="resCoupon('${r.id}','REJECTED')" class="px-2.5 py-1 rounded bg-vino text-white font-bold cursor-pointer">X</button></div></div>`).join('')}</div>
+            <div class="space-y-2"><b>Red Aliados</b>${state.referrals.map(f=>`<div class="p-3 rounded-2xl bg-crema border border-arena flex justify-between"><span><b>${esc(f.name)}</b> (${esc(f.niche)})</span><b>${f.count} ref</b></div>`).join('')}</div>
+          </div>
+        </div>`;
       } else if (mgrSubTab === 'web') {
         enforcePromoExpirations();
         const ipList = state.inPersonCourses || [];
@@ -2769,7 +3039,7 @@ Redes: @merakistudiojrz`;
         body = `
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
             <div class="space-y-3">
-              <b class="text-sm block">Promociones en Ofertas (${state.webPromos.length}/5)</b>
+              <b class="text-sm block">Promociones en Ofertas (${state.webPromos.length}/6)</b>
               ${state.webPromos.map(p=>{
                 const exp = isPromoExpired(p);
                 const dLeft = promoDaysLeft(p);
@@ -2790,6 +3060,7 @@ Redes: @merakistudiojrz`;
                   </div>
                 </div>
                 <div class="flex gap-1 shrink-0">
+                  <button type="button" onclick="openEditPromoModal('${p.id}')" class="px-2 py-1 rounded bg-white border border-arena font-bold cursor-pointer">Editar</button>
                   ${exp ? `<button type="button" onclick="openReactivatePromoModal('${p.id}')" class="px-2 py-1 rounded bg-bosque text-white font-bold cursor-pointer">Reactivar</button>` : `<button type="button" onclick="togPromo('${p.id}')" class="px-2 py-1 rounded font-bold cursor-pointer ${p.active?'bg-emerald-100 text-bosqueOscuro':'bg-arena'}">${p.active?'Visible':'Pausada'}</button>`}
                   <button type="button" onclick="delPromo('${p.id}')" class="px-2 py-1 rounded bg-vinoClaro text-vino font-bold cursor-pointer">✕</button>
                 </div>
@@ -2833,6 +3104,8 @@ Redes: @merakistudiojrz`;
                     <div class="min-w-0"><b class="block truncate ${c.active?'':'line-through text-tintaSuave'}">${esc(c.title)}</b><span class="text-[11px] text-tintaSuave">${esc(c.date||'')} · ${fmtMXN(c.priceMXN||0)}</span></div>
                   </div>
                   <div class="flex gap-1 shrink-0">
+                    <button type="button" onclick="openCourseEnrollmentsModal('${c.id}')" class="px-2 py-1 rounded bg-doradoSuave border border-dorado/60 font-bold cursor-pointer">👩‍🎓 ${(state.courseEnrollments||[]).filter(e=>e.courseId===c.id).length}</button>
+                    <button type="button" onclick="openEditCourseModal('${c.id}')" class="px-2 py-1 rounded bg-white border border-arena font-bold cursor-pointer">Editar</button>
                     <button type="button" onclick="togInPersonCourse('${c.id}')" class="px-2 py-1 rounded font-bold cursor-pointer ${c.active?'bg-emerald-100 text-bosqueOscuro':'bg-arena'}">${c.active?'Visible':'Pausado'}</button>
                     <button type="button" onclick="askDeleteInPersonCourse('${c.id}')" class="px-2 py-1 rounded bg-vinoClaro text-vino font-bold cursor-pointer">Borrar</button>
                   </div>
@@ -2848,6 +3121,32 @@ Redes: @merakistudiojrz`;
             </div>
           </div>
         `;
+      } else if (mgrSubTab === 'sucursales') {
+        const brs = state.branches || [];
+        body = `<div class="space-y-4 text-xs">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div><b class="text-sm block">Sucursales Meraki (${brs.length})</b><span class="text-[11px] text-tintaSuave">Cada venta, cita, corte e inscripción queda etiquetada con su sucursal. Versión de datos: <b>v${state.schemaVersion||SCHEMA_VERSION}</b>.</span></div>
+            <button type="button" onclick="openBranchModal()" class="px-4 py-2 rounded-xl bg-vino text-white font-bold cursor-pointer">+ Nueva Sucursal</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${brs.map(br => {
+              const sCnt = state.sales.filter(s => (s.branchId||'br-1') === br.id).length;
+              const aCnt = state.appointments.filter(a => (a.branchId||'br-1') === br.id).length;
+              return `<div class="p-4 rounded-2xl border ${br.active?'border-arena bg-crema':'border-dashed border-arena bg-crema/50 opacity-80'} space-y-2">
+                <div class="flex justify-between items-start gap-2">
+                  <div><b class="text-sm text-tinta">${esc(br.name)}</b><div class="text-[11px] text-tintaSuave">${esc(br.address||'Sin dirección')}</div></div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${br.active?'bg-emerald-100 text-bosqueOscuro':'bg-arena'}">${br.active?'Activa':'Inactiva'}</span>
+                </div>
+                <div class="text-[11px] text-tintaSuave">${br.phone?`Tel: ${esc(br.phone)} · `:''}${esc(br.hours||'')} · Ventas: <b>${sCnt}</b> · Citas: <b>${aCnt}</b></div>
+                <div class="flex gap-1.5 pt-1">
+                  <button type="button" onclick="openBranchModal('${br.id}')" class="px-3 py-1 rounded-xl bg-white border border-arena font-bold cursor-pointer">Editar</button>
+                  <button type="button" onclick="togBranch('${br.id}')" class="px-3 py-1 rounded-xl font-bold cursor-pointer ${br.active?'bg-amber-100 text-amber-900':'bg-emerald-100 text-bosqueOscuro'}">${br.active?'Pausar':'Activar'}</button>
+                  <button type="button" onclick="setActiveBranch('${br.id}')" class="px-3 py-1 rounded-xl ${state.activeBranchId===br.id?'bg-tinta text-white':'bg-cremaSuave'} font-bold cursor-pointer">${state.activeBranchId===br.id?'En Caja':'Usar en Caja'}</button>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
       } else {
         body = `
           <div class="space-y-4">
@@ -3437,6 +3736,259 @@ Redes: @merakistudiojrz`;
     window.rejectPayRequest = reqId => {
       const r = (state.payRequests || []).find(x => x.id === reqId);
       if (r) { r.status = 'REJECTED'; saveState(); closeModal(); showToast('Solicitud rechazada', 'info'); render(); }
+    };
+
+
+    // === HELPER v2: Costos, Sucursales, Cupones CRUD, Editar Ofertas, Cursos e Inscripciones ===
+    window.setActiveBranch = id => { state.activeBranchId = id; saveState(); render(); };
+    window.setReportBranchFilter = id => { state.reportBranchFilter = id; saveState(); render(); };
+    window.updCost = (id, v) => {
+      const s = state.services.find(x => x.id === id);
+      if (s) { s.costMXN = Math.max(0, parseFloat(v) || 0); saveState(); render(); }
+    };
+
+    // Sucursales CRUD (Meraki 1 / Meraki 2)
+    window.saveBranchForm = e => {
+      e.preventDefault();
+      const id = (document.getElementById('br-id')?.value || '').trim();
+      const name = (document.getElementById('br-name')?.value || '').trim();
+      const address = (document.getElementById('br-addr')?.value || '').trim();
+      const phone = (document.getElementById('br-phone')?.value || '').trim();
+      const hours = (document.getElementById('br-hours')?.value || '').trim();
+      if (!name) return showToast('Escribe el nombre de la sucursal', 'warn');
+      if (!Array.isArray(state.branches)) state.branches = [];
+      if (id) {
+        const b = state.branches.find(x => x.id === id);
+        if (b) { b.name = name; b.address = address; b.phone = phone; b.hours = hours; }
+        showToast('Sucursal actualizada');
+      } else {
+        state.branches.push({ id: 'br-' + (state.branches.length + 1) + '-' + Date.now().toString().slice(-3), name, address, phone, hours, active: true });
+        showToast('Nueva sucursal creada');
+      }
+      saveState(); closeModal(); render();
+    };
+    window.togBranch = id => {
+      const b = (state.branches || []).find(x => x.id === id);
+      if (!b) return;
+      b.active = !b.active;
+      saveState(); render();
+    };
+    window.openBranchModal = (id = '') => {
+      const b = (state.branches || []).find(x => x.id === id) || { id:'', name:'', address:'', phone:'', hours:'Lun–Sáb 10:00–19:00' };
+      openModal(`
+        <form onsubmit="saveBranchForm(event)" class="space-y-3 text-xs">
+          <h3 class="font-editorial text-2xl font-bold">${b.id ? 'Editar Sucursal' : 'Nueva Sucursal'}</h3>
+          <input type="hidden" id="br-id" value="${esc(b.id)}" />
+          <input type="text" id="br-name" required value="${esc(b.name)}" placeholder="Nombre (ej. Meraki Studio 2)" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema" />
+          <input type="text" id="br-addr" value="${esc(b.address)}" placeholder="Dirección" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema" />
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="br-phone" value="${esc(b.phone)}" placeholder="Teléfono" class="px-3 py-2 rounded-xl border border-arena bg-crema" />
+            <input type="text" id="br-hours" value="${esc(b.hours)}" placeholder="Horario" class="px-3 py-2 rounded-xl border border-arena bg-crema" />
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-cremaSuave font-bold cursor-pointer">Cancelar</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-vino text-white font-bold cursor-pointer">Guardar</button>
+          </div>
+        </form>
+      `);
+    };
+
+    // Cupones CRUD
+    window.openCouponModal = (id = '') => {
+      const cp = (state.couponTemplates || []).find(x => x.id === id) || {
+        id:'', code:'', title:'', discountType:'PERCENT', value:10, validDays:10,
+        expiresAt:addDays(todayStr(), 10), minSpendMXN:0, maxUses:0, usedCount:0,
+        stackable:false, scope:'ALL', active:true
+      };
+      openModal(`
+        <form onsubmit="saveCouponForm(event)" class="space-y-3 text-xs">
+          <h3 class="font-editorial text-2xl font-bold">${cp.id ? 'Editar Cupón' : 'Crear Cupón'}</h3>
+          <input type="hidden" id="cp-id" value="${esc(cp.id)}" />
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-[10px] font-bold mb-1">Código *</label><input type="text" id="cp-code" required value="${esc(cp.code)}" placeholder="VERANO10" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema uppercase font-bold" /></div>
+            <div><label class="block text-[10px] font-bold mb-1">Aplica a</label><select id="cp-scope" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-bold">${['ALL','Meraki','Omnilife','Seytú','Breas'].map(sc=>`<option value="${sc}" ${cp.scope===sc?'selected':''}>${sc==='ALL'?'Todo el catálogo':sc}</option>`).join('')}</select></div>
+          </div>
+          <div><label class="block text-[10px] font-bold mb-1">Descripción / Título</label><input type="text" id="cp-title" value="${esc(cp.title)}" placeholder="Ej. Válido por 10% de descuento" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema" /></div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="block text-[10px] font-bold mb-1">Tipo</label><select id="cp-type" class="w-full px-2.5 py-2 rounded-xl border border-arena bg-crema font-bold"><option value="PERCENT" ${cp.discountType==='PERCENT'?'selected':''}>Porcentaje (%)</option><option value="FIXED" ${cp.discountType==='FIXED'?'selected':''}>Monto fijo ($)</option></select></div>
+            <div><label class="block text-[10px] font-bold mb-1">Valor *</label><input type="number" step="0.01" min="0" id="cp-val" required value="${cp.value}" class="w-full px-2.5 py-2 rounded-xl border border-arena bg-crema font-bold" /></div>
+            <div><label class="block text-[10px] font-bold mb-1">Días válido</label><input type="number" min="0" max="365" id="cp-days" value="${cp.validDays||10}" oninput="const el=document.getElementById('cp-exp-prev'); const d=parseInt(this.value||0,10); if(el) el.textContent = d>0 ? 'Válido hasta ' + addDays(todayStr(), d) : 'Sin vencimiento';" class="w-full px-2.5 py-2 rounded-xl border border-arena bg-crema font-bold" /></div>
+          </div>
+          <div id="cp-exp-prev" class="text-[11px] font-bold text-vino">${cp.expiresAt ? 'Válido hasta ' + cp.expiresAt : 'Sin vencimiento'}</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-[10px] font-bold mb-1">Compra mínima ($)</label><input type="number" min="0" step="10" id="cp-min" value="${cp.minSpendMXN||0}" class="w-full px-2.5 py-2 rounded-xl border border-arena bg-crema" /></div>
+            <div><label class="block text-[10px] font-bold mb-1">Tope de usos (0=ilimitado)</label><input type="number" min="0" id="cp-max" value="${cp.maxUses||0}" class="w-full px-2.5 py-2 rounded-xl border border-arena bg-crema" /></div>
+          </div>
+          <label class="flex items-center gap-2 text-[11px] font-semibold cursor-pointer"><input type="checkbox" id="cp-stack" ${cp.stackable?'checked':''} /> Combinable / acumulable con otras promociones</label>
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-cremaSuave font-bold cursor-pointer">Cancelar</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-vino text-white font-bold cursor-pointer">Guardar Cupón</button>
+          </div>
+        </form>
+      `);
+    };
+    window.saveCouponForm = e => {
+      e.preventDefault();
+      const id = (document.getElementById('cp-id')?.value || '').trim();
+      const code = (document.getElementById('cp-code')?.value || '').trim().toUpperCase().replace(/\s+/g,'');
+      const discountType = document.getElementById('cp-type')?.value || 'PERCENT';
+      const value = Math.max(0, parseFloat(document.getElementById('cp-val')?.value) || 0);
+      const validDays = Math.max(0, parseInt(document.getElementById('cp-days')?.value || '0', 10) || 0);
+      const expiresAt = validDays > 0 ? addDays(todayStr(), validDays) : '';
+      const minSpendMXN = Math.max(0, parseFloat(document.getElementById('cp-min')?.value) || 0);
+      const maxUses = Math.max(0, parseInt(document.getElementById('cp-max')?.value || '0', 10) || 0);
+      const stackable = Boolean(document.getElementById('cp-stack')?.checked);
+      const scope = document.getElementById('cp-scope')?.value || 'ALL';
+      const rawTitle = (document.getElementById('cp-title')?.value || '').trim();
+      const title = rawTitle || (discountType === 'PERCENT' ? `Válido por ${value}% de descuento` : `Válido por ${fmtMXN(value)} de descuento`);
+      if (!code || value <= 0) return showToast('Código y valor son requeridos', 'warn');
+      if (!Array.isArray(state.couponTemplates)) state.couponTemplates = [];
+      if (id) {
+        const existing = state.couponTemplates.find(x => x.id === id);
+        if (existing) Object.assign(existing, { code, title, discountType, value, validDays, expiresAt, minSpendMXN, maxUses, stackable, scope });
+        showToast(`Cupón ${code} actualizado`);
+      } else {
+        if (state.couponTemplates.some(x => String(x.code||'').toUpperCase() === code)) return showToast('Ese código ya existe', 'warn');
+        state.couponTemplates.unshift({ id:'CP-' + Date.now(), code, title, discountType, value, validDays, expiresAt, minSpendMXN, maxUses, usedCount:0, stackable, scope, active:true });
+        showToast(`Cupón ${code} creado`);
+      }
+      saveState(); closeModal(); render();
+    };
+    window.togCoupon = id => {
+      const c = (state.couponTemplates || []).find(x => x.id === id);
+      if (c) { c.active = !c.active; saveState(); showToast(c.active ? 'Cupón activado' : 'Cupón pausado'); render(); }
+    };
+    window.delCoupon = id => {
+      state.couponTemplates = (state.couponTemplates || []).filter(x => x.id !== id);
+      saveState(); showToast('Cupón eliminado'); render();
+    };
+
+    // Editar Oferta / Promoción publicada
+    window.openEditPromoModal = id => {
+      const p = (state.webPromos || []).find(x => x.id === id); if (!p) return;
+      openModal(`
+        <form onsubmit="saveEditPromo(event,'${p.id}')" class="space-y-3 text-xs">
+          <h3 class="font-editorial text-2xl font-bold">Editar Promoción</h3>
+          <input type="text" id="ep-t" required value="${esc(p.title)}" placeholder="Título" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-bold" />
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="block text-[10px] font-bold mb-1">Precio oferta</label><input type="number" step="0.01" min="0" id="ep-p" value="${p.price||0}" class="w-full px-2.5 py-2 rounded-xl border border-arena bg-crema font-bold" /></div>
+            <div><label class="block text-[10px] font-bold mb-1">Días vigencia</label><input type="number" min="0" max="365" id="ep-days" value="${p.durationDays||0}" class="w-full px-2.5 py-2 rounded-xl border border-arena bg-crema font-bold" /></div>
+            <div><label class="block text-[10px] font-bold mb-1">Etiqueta</label><input type="text" id="ep-g" value="${esc(p.tag||'')}" class="w-full px-2.5 py-2 rounded-xl border border-arena bg-crema" /></div>
+          </div>
+          <input type="url" id="ep-img" value="${esc(p.imageUrl||'')}" placeholder="URL imagen" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema" />
+          <textarea id="ep-d" rows="2" placeholder="Descripción..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema">${esc(p.description||'')}</textarea>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-cremaSuave font-bold cursor-pointer">Cancelar</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-vino text-white font-bold cursor-pointer">Guardar Cambios</button>
+          </div>
+        </form>
+      `);
+    };
+    window.saveEditPromo = (e, id) => {
+      e.preventDefault();
+      const p = (state.webPromos || []).find(x => x.id === id); if (!p) return;
+      const days = Math.max(0, parseInt(document.getElementById('ep-days')?.value || '0', 10) || 0);
+      p.title = (document.getElementById('ep-t')?.value || '').trim() || p.title;
+      p.price = parseFloat(document.getElementById('ep-p')?.value) || 0;
+      p.tag = (document.getElementById('ep-g')?.value || '').trim();
+      p.imageUrl = (document.getElementById('ep-img')?.value || '').trim();
+      p.description = (document.getElementById('ep-d')?.value || '').trim();
+      p.durationDays = days;
+      p.expiresAt = days > 0 ? addDays(todayStr(), days) : '';
+      p.expired = false;
+      saveState(); closeModal(); showToast('Promoción actualizada'); render();
+    };
+
+    // Editar Curso Presencial + Lista de Estudiantes Inscritos
+    window.openEditCourseModal = id => {
+      const c = (state.inPersonCourses || []).find(x => x.id === id); if (!c) return;
+      openModal(`
+        <form onsubmit="saveEditCourse(event,'${c.id}')" class="space-y-3 text-xs">
+          <h3 class="font-editorial text-2xl font-bold">Editar Curso Presencial</h3>
+          <input type="text" id="ec-t" required value="${esc(c.title)}" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-bold" />
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="ec-date" value="${esc(c.date||'')}" placeholder="Fecha / Horario" class="px-3 py-2 rounded-xl border border-arena bg-crema" />
+            <input type="number" step="0.01" min="0" id="ec-price" value="${c.priceMXN||0}" placeholder="Precio MXN" class="px-3 py-2 rounded-xl border border-arena bg-crema font-bold" />
+          </div>
+          <input type="url" id="ec-img" value="${esc(c.imageUrl||'')}" placeholder="URL imagen" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema" />
+          <textarea id="ec-desc" rows="2" placeholder="Detalles / incluye..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema">${esc(c.description||'')}</textarea>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-cremaSuave font-bold cursor-pointer">Cancelar</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-vino text-white font-bold cursor-pointer">Guardar</button>
+          </div>
+        </form>
+      `);
+    };
+    window.saveEditCourse = (e, id) => {
+      e.preventDefault();
+      const c = (state.inPersonCourses || []).find(x => x.id === id); if (!c) return;
+      c.title = (document.getElementById('ec-t')?.value || '').trim() || c.title;
+      c.date = (document.getElementById('ec-date')?.value || '').trim() || 'Próximamente';
+      c.priceMXN = parseFloat(document.getElementById('ec-price')?.value) || 0;
+      c.imageUrl = (document.getElementById('ec-img')?.value || '').trim();
+      c.description = (document.getElementById('ec-desc')?.value || '').trim();
+      saveState(); closeModal(); showToast('Curso actualizado'); render();
+    };
+    window.openCourseEnrollmentsModal = courseId => {
+      const c = (state.inPersonCourses || []).find(x => x.id === courseId); if (!c) return;
+      const list = (state.courseEnrollments || []).filter(en => en.courseId === courseId);
+      openModal(`
+        <div class="space-y-3 text-xs">
+          <div class="flex justify-between items-center">
+            <h3 class="font-editorial text-xl font-bold">Estudiantes: ${esc(c.title)}</h3>
+            <span class="px-2 py-0.5 rounded-full bg-doradoSuave font-bold">${list.length} inscrita${list.length===1?'':'s'}</span>
+          </div>
+          <div class="space-y-1.5 max-h-52 overflow-y-auto">
+            ${!list.length ? '<p class="text-tintaSuave">Aún no hay estudiantes inscritos.</p>' : list.map(en => `
+              <div class="p-2.5 rounded-xl bg-crema border border-arena flex justify-between items-center gap-2">
+                <div class="min-w-0">
+                  <b class="block truncate">${esc(en.studentName)}</b>
+                  <span class="text-[10px] text-tintaSuave">${esc(en.studentPhone||'')} · ${esc(en.paymentMethod||'Efectivo en Meraki')}</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="togEnrollPaid('${en.id}','${courseId}')" class="px-2 py-1 rounded font-bold cursor-pointer ${en.status==='PAGADO'?'bg-emerald-100 text-bosqueOscuro':'bg-amber-100 text-amber-900'}">${en.status==='PAGADO'?'Pagado':'Pendiente'}</button>
+                  <button type="button" onclick="delEnrollment('${en.id}','${courseId}')" class="px-2 py-1 rounded bg-vinoClaro text-vino font-bold cursor-pointer">✕</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <form onsubmit="addCourseEnrollment(event,'${courseId}')" class="p-3 rounded-2xl bg-cremaSuave border border-arena space-y-2">
+            <b class="block">Inscribir estudiante manualmente</b>
+            <input type="text" id="enr-name" required placeholder="Nombre completo *" class="w-full px-3 py-1.5 rounded-xl border bg-white" />
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="enr-phone" placeholder="Teléfono / WhatsApp" class="px-3 py-1.5 rounded-xl border bg-white" />
+              <select id="enr-pay" class="px-2.5 py-1.5 rounded-xl border bg-white font-bold">
+                <option value="Efectivo en Meraki">Efectivo en Meraki</option>
+                <option value="Tarjeta">Tarjeta</option>
+              </select>
+            </div>
+            <button type="submit" class="w-full py-2 rounded-xl bg-vino text-white font-bold cursor-pointer">+ Registrar Estudiante</button>
+          </form>
+        </div>
+      `);
+    };
+    window.addCourseEnrollment = (e, courseId) => {
+      e.preventDefault();
+      const c = (state.inPersonCourses || []).find(x => x.id === courseId); if (!c) return;
+      if (!Array.isArray(state.courseEnrollments)) state.courseEnrollments = [];
+      state.courseEnrollments.unshift({
+        id: 'INS-' + Date.now(), courseId, courseTitle: c.title,
+        branchId: state.activeBranchId || 'br-1',
+        studentName: document.getElementById('enr-name').value.trim(),
+        studentPhone: document.getElementById('enr-phone').value.trim(),
+        paymentMethod: document.getElementById('enr-pay').value,
+        amountMXN: Number(c.priceMXN || 0),
+        status: 'PENDIENTE_PAGO', createdAt: todayStr()
+      });
+      saveState(); openCourseEnrollmentsModal(courseId);
+    };
+    window.togEnrollPaid = (enrId, courseId) => {
+      const en = (state.courseEnrollments || []).find(x => x.id === enrId);
+      if (en) { en.status = en.status === 'PAGADO' ? 'PENDIENTE_PAGO' : 'PAGADO'; saveState(); openCourseEnrollmentsModal(courseId); }
+    };
+    window.delEnrollment = (enrId, courseId) => {
+      state.courseEnrollments = (state.courseEnrollments || []).filter(x => x.id !== enrId);
+      saveState(); openCourseEnrollmentsModal(courseId);
     };
 
     // Cursos Presenciales Meraki (Manager)

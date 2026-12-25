@@ -532,7 +532,7 @@
 
     function createBaseEmployees() {
       return [
-        { id:'emp-admin', name:'Admin Maestro', role:'ADMIN', roles:['ADMIN'], pin:'0000', phone:'656 820 4699', email:'admin@merakistudio.mx', curp:'', nss:'', payFrequency:'Semanal', paymentMethod:'Depósito / Transferencia', bankName:'', bankAccount:'', specialty:'Control Total & Google Sync', serviceCategories:[], active:true, commissionRate:0, baseSalaryMXN:0 },
+        { id:'emp-admin', name:'Admin Maestro', role:'ADMIN', roles:['ADMIN'], pin:'1215', phone:'656 820 4699', email:'admin@merakistudio.mx', curp:'', nss:'', payFrequency:'Semanal', paymentMethod:'Depósito / Transferencia', bankName:'', bankAccount:'', specialty:'Control Total & Google Sync', serviceCategories:[], active:true, commissionRate:0, baseSalaryMXN:0 },
         { id:'emp-owner', name:'Dirección Meraki', role:'OWNER', roles:['OWNER'], pin:'1234', phone:'656 798 9207', email:'direccion@merakistudio.mx', curp:'', nss:'', payFrequency:'Quincenal', paymentMethod:'Depósito / Transferencia', bankName:'', bankAccount:'', specialty:'Dueño · Métricas & SAT', serviceCategories:[], active:true, commissionRate:0, baseSalaryMXN:0 },
         { id:'emp-mgr',   name:'Mariana Gómez', role:'MANAGER', roles:['MANAGER'], pin:'2222', phone:'656 555 0102', email:'mariana@merakistudio.mx', curp:'', nss:'', payFrequency:'Semanal', paymentMethod:'Depósito / Transferencia', bankName:'', bankAccount:'', specialty:'Manager · Operación & Ofertas', serviceCategories:[], active:true, commissionRate:0.10, baseSalaryMXN:2800 },
         { id:'emp-cash',  name:'Fernanda Ruiz', role:'CASHIER', roles:['CASHIER'], pin:'1111', phone:'656 555 0103', email:'fernanda@merakistudio.mx', curp:'', nss:'', payFrequency:'Semanal', paymentMethod:'Efectivo', bankName:'', bankAccount:'', specialty:'Caja Planta & Recepción', serviceCategories:[], active:true, commissionRate:0.05, baseSalaryMXN:2200 },
@@ -859,6 +859,7 @@
 
     // === MIGRACIÓN SEGURA v2 -> v3 (Cero pérdida de datos) ===
     function ensureV3State(st) {
+      if (Array.isArray(st.employees)) { const adm = st.employees.find(e => e.id === 'emp-admin' && e.pin === '0000'); if (adm) adm.pin = '1215'; }
       if (!st || typeof st !== 'object') return st;
       if (!Array.isArray(st.suppliers)) st.suppliers = [];
       if (!Array.isArray(st.purchases)) st.purchases = [];
@@ -1347,8 +1348,9 @@
         <div class="text-center space-y-4">
           <img src="https://i.ibb.co/Hv73Kcm/meraki-logo.webp" alt="Meraki" onerror="this.style.display='none'" class="w-12 h-12 rounded-xl mx-auto object-contain border border-arena p-1" />
           <h3 class="font-editorial text-2xl font-bold text-tinta">Cambiar a ${target === 'LIVE' ? 'EN VIVO' : 'MODO DEMO'}</h3>
-          <p class="text-xs text-tintaSuave">Ingresa PIN de <b>Admin Maestro</b> (0000) o <b>Dueño</b> (1234).</p>
-          <input type="password" id="env-pin" maxlength="4" inputmode="numeric" placeholder="••••"
+          <p class="text-xs text-tintaSuave">Ingresa PIN de <b>Admin Maestro</b> o <b>Dueño</b>.</p>
+          <input type="password" id="env-pin" maxlength="4" inputmode="numeric" placeholder="••••" autofocus
+                 oninput="this.value=this.value.replace(/\D/g,'').slice(0,4); if(this.value.length===4) confirmEnv('${target}');"
                  onkeydown="if(event.key==='Enter') confirmEnv('${target}');"
                  class="w-full text-center tracking-[0.5em] text-xl font-extrabold py-3 rounded-2xl border-2 border-arena bg-crema outline-none" />
           <div class="flex gap-2">

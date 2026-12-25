@@ -148,7 +148,16 @@
     const empHasRole = (e, r) => getEmpRoles(e).includes(r);
     const getEmpMaxLevel = e => getEmpRoles(e).reduce((m, r) => Math.max(m, ROLES[r]?.level || 0), 0);
     const DEFAULT_PUBLIC_WEB = 'https://marquezstudio.github.io/meraki/';
-    const SCHEMA_VERSION = 2;
+    const SCHEMA_VERSION = 4;
+    const MERAKI_LOGO_URL = 'https://i.ibb.co/Hv73Kcm/meraki-logo.webp';
+    const SEYTU_LOGO_URL = 'https://cdn.omnilife.com/public/uploads/images/portal/pages/omnilife/fortalecer-negocio/seytu-mini.png';
+    const OMNILIFE_LOGO_URL = 'https://cdn.omnilife.com/public/uploads/images/portal/pages/omnilife/fortalecer-negocio/omnilife-mini.png';
+    const BRAND_LOGOS = {
+      Meraki: MERAKI_LOGO_URL,
+      Omnilife: OMNILIFE_LOGO_URL,
+      'Seytú': SEYTU_LOGO_URL,
+      Breas: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSFhQ3LLeYSw4-bqbu6aq1919cRwbGCM09XHjunmDYRdFRuMLX6yy4D6ks&s=10'
+    };
     const BREAS_LOGO_URL = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSFhQ3LLeYSw4-bqbu6aq1919cRwbGCM09XHjunmDYRdFRuMLX6yy4D6ks&s=10';
     const BREAS_SUPPLIER = { phone:'(614) 503-2022', web:'https://breas.com.mx', email:'breasmx@gmail.com', social:'BreasBeautyProducts' };
     const SEYTU_COST_40_REF = {
@@ -672,22 +681,25 @@
           { id:'MSG-2', channel:'dm', fromId:'emp-mgr', fromName:'Mariana Gómez', toId:'emp-val', text:'Valeria, tienes facial programado a las 10:00.', time:'09:55' }
         ] : [],
         agents: [
-          { id:'ag-1', name:'CRM Centralizado', key:'MERAKI-CRM-101', unlocked:true },
-          { id:'ag-2', name:'Chat Multiplataforma', key:'MERAKI-CHAT-102', unlocked:false },
-          { id:'ag-3', name:'Correo Automático', key:'MERAKI-MAIL-201', unlocked:false },
-          { id:'ag-4', name:'Voz Telefónica IA', key:'MERAKI-VOICE-202', unlocked:false },
-          { id:'ag-5', name:'Contenido & Ads', key:'MERAKI-ADS-203', unlocked:false },
-          { id:'ag-6', name:'Prospección Local', key:'MERAKI-PROS-301', unlocked:false },
-          { id:'ag-7', name:'Orquestador IA', key:'MERAKI-ORCH-302', unlocked:false },
-          { id:'ag-8', name:'Seguimiento & Retoque', key:'MERAKI-REMK-303', unlocked:false },
-          { id:'ag-9', name:'Analista Financiero', key:'MERAKI-ANAL-304', unlocked:false }
+          { id:'ag-1', name:'Agente de Prospección B2B', key:'MS-PROS-101', unlocked:false },
+          { id:'ag-2', name:'Agente de Anuncios y Píxeles', key:'MS-ADS-102', unlocked:false },
+          { id:'ag-3', name:'Agente de WhatsApp Business', key:'MS-CHAT-201', unlocked:false },
+          { id:'ag-4', name:'Agente de Voz', key:'MS-VOICE-202', unlocked:false },
+          { id:'ag-5', name:'Agente de Seguimiento y Remarketing', key:'MS-REMK-203', unlocked:false },
+          { id:'ag-6', name:'Agente de Contenido y Redes', key:'MS-CONT-301', unlocked:false },
+          { id:'ag-7', name:'Agente Influencer IA', key:'MS-INFL-302', unlocked:false },
+          { id:'ag-8', name:'Agente Orquestador / Gestor', key:'MS-ORCH-303', unlocked:false },
+          { id:'ag-9', name:'CRM Centralizado', key:'MS-CRM-401', unlocked:true },
+          { id:'ag-10', name:'ERP / MiniPOS', key:'MS-ERP-402', unlocked:true },
+          { id:'ag-11', name:'Páginas Web B2B', key:'MS-WEB-403', unlocked:true },
+          { id:'ag-12', name:'Apps, SaaS y Tiendas Web', key:'MS-APP-404', unlocked:false }
         ],
         lastSyncAt: ''
       };
     }
 
     let activeEnv = localStorage.getItem(KEYS.ENV) || 'DEMO';
-    let state = loadState(activeEnv);
+    let state = ensureV3State(loadState(activeEnv));
     let currentUser = loadSession();
     let activeTab = 'operativa';
     let specSubTab = 'laboral';
@@ -845,6 +857,93 @@
       else sessionStorage.removeItem(KEYS.SESSION);
     }
 
+    // === MIGRACIÓN SEGURA v2 -> v3 (Cero pérdida de datos) ===
+    function ensureV3State(st) {
+      if (!st || typeof st !== 'object') return st;
+      if (!Array.isArray(st.suppliers)) st.suppliers = [];
+      if (!Array.isArray(st.purchases)) st.purchases = [];
+      if (!Array.isArray(st.activityLog)) st.activityLog = [];
+      if (!Array.isArray(st.codiPayments)) st.codiPayments = [];
+      if (!Array.isArray(st.colaAvisos)) st.colaAvisos = [];
+      if (!st.config) st.config = {};
+      if (st.config.codiEnabled === undefined) st.config.codiEnabled = false;
+      if (st.config.codiProxyUrl === undefined) st.config.codiProxyUrl = '';
+      if (st.config.codiDepositPct === undefined) st.config.codiDepositPct = 0;
+      if (!st.config.trackingPixels || typeof st.config.trackingPixels !== 'object') {
+        st.config.trackingPixels = { metaPixelId: '', ga4Id: '', gtmId: '', tiktokPixelId: '' };
+      }
+      if (Array.isArray(st.webPromos)) {
+        st.webPromos = st.webPromos.map(p => ({ actionType: p.actionType || 'agendar', ...p }));
+      }
+      if (Array.isArray(st.courseEnrollments)) {
+        st.courseEnrollments = st.courseEnrollments.map(en => {
+          const price = Number(en.priceMXN || 0);
+          const paid = en.paidMXN !== undefined ? Number(en.paidMXN) : (en.status === 'PAID' || en.paymentStatus === 'PAID' ? price : 0);
+          const bal = Math.max(0, Number((price - paid).toFixed(2)));
+          return {
+            priceMXN: price,
+            paidMXN: paid,
+            balanceDueMXN: bal,
+            paymentStatus: en.paymentStatus || (price > 0 && bal <= 0.01 ? 'PAID' : paid > 0 ? 'PARTIAL' : 'PENDING'),
+            paymentHistory: Array.isArray(en.paymentHistory) ? en.paymentHistory : (paid > 0 ? [{ date: en.date || todayStr(), time: '', amountMXN: paid, method: 'Efectivo MXN', by: 'Registro previo', note: 'Pago inicial' }] : []),
+            ...en
+          };
+        });
+      }
+      if (Array.isArray(st.sales)) {
+        st.sales = st.sales.map(sl => {
+          const tot = Number(sl.totalMXN || 0) + Number(sl.tipMXN || 0);
+          const paid = sl.paidMXN !== undefined ? Number(sl.paidMXN) : tot;
+          const bal = sl.balanceDueMXN !== undefined ? Number(sl.balanceDueMXN) : Math.max(0, Number((tot - paid).toFixed(2)));
+          return {
+            branchId: sl.branchId || 'br-1',
+            paidMXN: paid,
+            balanceDueMXN: bal,
+            paymentStatus: sl.paymentStatus || (bal <= 0.01 ? 'PAID' : paid > 0 ? 'PARTIAL' : 'PENDING'),
+            dueDate: sl.dueDate || '',
+            paymentHistory: Array.isArray(sl.paymentHistory) ? sl.paymentHistory : [{ date: sl.date || todayStr(), time: sl.time || nowTime(), amountMXN: paid, method: sl.paymentMethod || 'Efectivo MXN', by: sl.cashierName || '' }],
+            ...sl
+          };
+        });
+      }
+      const CANON_AGENTS = [
+        { id:'ag-1', name:'Agente de Prospección B2B', key:'MS-PROS-101', unlocked:false },
+        { id:'ag-2', name:'Agente de Anuncios y Píxeles', key:'MS-ADS-102', unlocked:false },
+        { id:'ag-3', name:'Agente de WhatsApp Business', key:'MS-CHAT-201', unlocked:false },
+        { id:'ag-4', name:'Agente de Voz', key:'MS-VOICE-202', unlocked:false },
+        { id:'ag-5', name:'Agente de Seguimiento y Remarketing', key:'MS-REMK-203', unlocked:false },
+        { id:'ag-6', name:'Agente de Contenido y Redes', key:'MS-CONT-301', unlocked:false },
+        { id:'ag-7', name:'Agente Influencer IA', key:'MS-INFL-302', unlocked:false },
+        { id:'ag-8', name:'Agente Orquestador / Gestor', key:'MS-ORCH-303', unlocked:false },
+        { id:'ag-9', name:'CRM Centralizado', key:'MS-CRM-401', unlocked:true },
+        { id:'ag-10', name:'ERP / MiniPOS', key:'MS-ERP-402', unlocked:true },
+        { id:'ag-11', name:'Páginas Web B2B', key:'MS-WEB-403', unlocked:true },
+        { id:'ag-12', name:'Apps, SaaS y Tiendas Web', key:'MS-APP-404', unlocked:false }
+      ];
+      const oldAg = Array.isArray(st.agents) ? st.agents : [];
+      st.agents = CANON_AGENTS.map(ca => {
+        const hit = oldAg.find(o => o && (o.id === ca.id || (o.name && ca.name.toLowerCase().includes(o.name.split(' ')[0].toLowerCase()))));
+        return hit && hit.unlocked ? { ...ca, unlocked: true } : ca;
+      });
+      st.schemaVersion = SCHEMA_VERSION;
+      return st;
+    }
+
+    function logActivity(action, detail) {
+      try {
+        if (!Array.isArray(state.activityLog)) state.activityLog = [];
+        state.activityLog.unshift({
+          id: 'LOG-' + Date.now() + '-' + Math.floor(Math.random() * 100),
+          date: todayStr(),
+          time: nowTime(),
+          user: currentUser?.name || 'Sistema',
+          action,
+          detail: String(detail || '')
+        });
+        if (state.activityLog.length > 500) state.activityLog.length = 500;
+      } catch (e) {}
+    }
+
     // Puente Bidireccional con index.html
     function pushToIndex(st = state) {
       try {
@@ -854,7 +953,7 @@
         const pubs = (st.webPromos || []).filter(isValidPromo).map(p => ({
           id: p.id, titulo: p.title, etiqueta: p.tag || 'Especial', descripcion: p.description || '', precio: Number(p.price || 0),
           precioOriginal: Number(p.originalPrice || 0), imagen: p.imageUrl || '', vence: p.expiresAt || '',
-          tipo: p.promoType || 'free', servicios: p.serviceNames || [], estado: 'ACTIVO'
+          tipo: p.promoType || 'free', tipoAccion: p.actionType || 'agendar', servicios: p.serviceNames || [], estado: 'ACTIVO'
         }));
         localStorage.setItem(INDEX_KEYS.PUBS, JSON.stringify(pubs));
         localStorage.setItem(INDEX_KEYS.ADMIN_CFG, JSON.stringify({
@@ -862,7 +961,7 @@
             id:p.id, title:p.title, tag:p.tag, description:p.description, price:Number(p.price||0),
             originalPrice:Number(p.originalPrice||0), imageUrl:p.imageUrl||'', expiresAt:p.expiresAt||'',
             durationDays:Number(p.durationDays||0), promoType:p.promoType||'free',
-            serviceIds:p.serviceIds||[], serviceNames:p.serviceNames||[], active:isValidPromo(p)
+            serviceIds:p.serviceIds||[], serviceNames:p.serviceNames||[], actionType:p.actionType||'agendar', active:isValidPromo(p)
           })),
           pausedCourseIds: st.pausedCourseIds || [],
           removedCourseIds: [],
@@ -870,54 +969,129 @@
           inPersonCourses: st.inPersonCourses || [],
           branches: (st.branches || []).filter(br => br.active !== false),
           schemaVersion: SCHEMA_VERSION,
+          codiConfig: { enabled: Boolean(st.config.codiEnabled), proxyUrl: st.config.codiProxyUrl || '', depositPct: Number(st.config.codiDepositPct || 0) },
+          trackingPixels: st.config.trackingPixels || {},
           publicWebUrl: st.config.publicWebUrl || DEFAULT_PUBLIC_WEB
         }));
+
+        // Aislar DEMO de LIVE para no contaminar la agenda real de index.html
+        if (activeEnv !== 'LIVE') return;
 
         const webB = JSON.parse(localStorage.getItem(INDEX_KEYS.BOOKINGS) || '[]');
         const map = {};
         if (Array.isArray(webB)) webB.forEach(b => { if (b?.cita_id) map[b.cita_id] = b; });
         st.appointments.forEach(a => {
-          if (a.status === 'CANCELLED') return;
           map[a.id] = {
-            cita_id: a.id, cliente_nombre: a.clientName, cliente_telefono: a.clientPhone || '', fecha: a.date,
+            cita_id: a.id, cliente_nombre: a.clientName, cliente_telefono: a.clientPhone || '',
+            cliente_correo: a.clientEmail || '', fecha: a.date,
             hora_inicio: a.items[0]?.startTime || '10:00',
             duracion_total_min: a.items.reduce((x, i) => x + (i.durationMin || 60), 0),
             total_pesos: a.items.reduce((x, i) => x + (i.priceMXN || 0), 0),
-            estado: a.status === 'PAID' ? 'COBRADA' : 'CONFIRMADA_WEB',
+            estado: a.status === 'CANCELLED' ? 'CANCELADA' : (a.status === 'PAID' ? 'COBRADA' : (a.isWaitlist ? 'ESPERA_ESPACIO' : 'CONFIRMADA_WEB')),
             es_lista_espera: a.isWaitlist ? 'SI' : 'NO',
-            servicios_detalle: a.items.map(i => ({ serviceId:i.serviceId, nombre:i.serviceName, area:'general', duracion:i.durationMin||60, precio:i.priceMXN||0, hora_inicio:i.startTime }))
+            servicios_detalle: a.items.map(i => ({ serviceId:i.serviceId, nombre:i.serviceName, area:i.area||'general', duracion:i.durationMin||60, precio:i.priceMXN||0, hora_inicio:i.startTime }))
           };
         });
         localStorage.setItem(INDEX_KEYS.BOOKINGS, JSON.stringify(Object.values(map)));
       } catch (e) {}
     }
 
-    function pullFromIndex() {
+    function pullFromIndex(extraCloudBookings = [], extraCloudAvisos = []) {
       try {
-        const wb = JSON.parse(localStorage.getItem(INDEX_KEYS.BOOKINGS) || '[]');
+        const localWb = JSON.parse(localStorage.getItem(INDEX_KEYS.BOOKINGS) || '[]');
+        const map = {};
+        if (Array.isArray(localWb)) localWb.forEach(b => { if (b?.cita_id) map[b.cita_id] = b; });
+        if (Array.isArray(extraCloudBookings)) extraCloudBookings.forEach(b => { if (b?.cita_id) map[b.cita_id] = b; });
+        const wb = Object.values(map);
+
         let changed = false;
+        let importedCount = 0;
         const specs = state.employees.filter(e => empHasRole(e, 'SPECIALIST') && e.active);
-        if (Array.isArray(wb)) {
-          wb.forEach(b => {
-            if (!b?.cita_id || state.appointments.some(a => a.id === b.cita_id)) return;
-            const det = Array.isArray(b.servicios_detalle) ? b.servicios_detalle : [];
-            state.appointments.push({
-              id: b.cita_id, date: b.fecha || todayStr(), clientName: b.cliente_nombre || 'Clienta Web',
-              clientPhone: b.cliente_telefono || '', status: b.es_lista_espera === 'SI' ? 'WAITLIST' : 'SCHEDULED',
-              isWaitlist: b.es_lista_espera === 'SI', source: 'WEB_INDEX', notes: b.notas || 'Reserva desde index.html',
-              items: det.length ? det.map((it, i) => ({
-                id: 'wai-' + i + '-' + b.cita_id, serviceId: it.serviceId || 'mrk-058', serviceName: it.nombre || 'Servicio Web',
-                specialistId: specs[i % Math.max(1, specs.length)]?.id || 'emp-val',
-                startTime: it.hora_inicio || '10:00', durationMin: Number(it.duracion || 60), priceMXN: Number(it.precio || 0), completed: false
-              })) : [{
-                id: 'wai-0-' + b.cita_id, serviceId:'mrk-058', serviceName:'Cita Web',
-                specialistId: specs[0]?.id || 'emp-val', startTime: b.hora_inicio || '10:00',
-                durationMin: Number(b.duracion_total_min || 60), priceMXN: Number(b.total_pesos || 0), completed: false
-              }]
-            });
-            changed = true;
+        const fallbackSpec = specs[0]?.id || 'emp-val';
+
+        wb.forEach(b => {
+          if (!b?.cita_id) return;
+          const existing = state.appointments.find(a => a.id === b.cita_id);
+          if (existing) {
+            if (b.pagado_codi === 'SI' && !existing.codiPaid) {
+              existing.codiPaid = true;
+              changed = true;
+            }
+            return;
+          }
+          const stWeb = String(b.estado || '').toUpperCase();
+          if (stWeb === 'CANCELADA' || stWeb === 'CANCELLED') return;
+          const det = Array.isArray(b.servicios_detalle) ? b.servicios_detalle : [];
+          const aptDate = b.fecha || todayStr();
+          const builtItems = (det.length ? det : [{
+            serviceId: 'mrk-058', nombre: 'Cita Web', hora_inicio: b.hora_inicio || '10:00',
+            duracion: Number(b.duracion_total_min || 60), precio: Number(b.total_pesos || 0)
+          }]).map((it, i) => {
+            const sId = it.serviceId || 'mrk-058';
+            const sTime = it.hora_inicio || b.hora_inicio || '10:00';
+            let assigned = fallbackSpec;
+            try {
+              const auto = findAvailableSpecialist(sId, aptDate, sTime);
+              if (auto && auto.emp) assigned = auto.emp.id;
+            } catch (e) {}
+            return {
+              id: 'wai-' + i + '-' + b.cita_id,
+              serviceId: sId,
+              serviceName: it.nombre || 'Servicio Web',
+              category: it.categoria || '',
+              area: it.area || 'general',
+              specialistId: assigned,
+              startTime: sTime,
+              endTime: it.hora_fin || '',
+              durationMin: Number(it.duracion || 60),
+              priceMXN: Number(it.precio || 0),
+              completed: false
+            };
           });
+
+          state.appointments.push({
+            id: b.cita_id,
+            branchId: state.activeBranchId || 'br-1',
+            date: aptDate,
+            clientName: b.cliente_nombre || 'Clienta Web',
+            clientPhone: b.cliente_telefono || '',
+            clientEmail: b.cliente_correo || '',
+            clientTelegram: b.cliente_telegram || '',
+            acceptsNotices: b.acepta_avisos === 'SI',
+            noticeChannels: b.canales_aviso || '',
+            codiPaid: b.pagado_codi === 'SI',
+            status: (b.es_lista_espera === 'SI' || stWeb === 'ESPERA_ESPACIO') ? 'WAITLIST' : 'SCHEDULED',
+            isWaitlist: (b.es_lista_espera === 'SI' || stWeb === 'ESPERA_ESPACIO'),
+            source: 'WEB_INDEX',
+            notes: b.notas || 'Reserva desde index.html',
+            items: builtItems
+          });
+          // Agregar clienta al CRM si no existe
+          const pNorm = String(b.cliente_telefono || '').replace(/\D+/g, '');
+          if (b.cliente_nombre && !state.clients.some(x => (pNorm && String(x.phone||'').replace(/\D+/g,'') === pNorm) || x.name.toLowerCase() === String(b.cliente_nombre).toLowerCase())) {
+            state.clients.push({
+              id: 'cli-w-' + b.cita_id, name: b.cliente_nombre, phone: b.cliente_telefono || '',
+              email: b.cliente_correo || '', stamps: 0, totalVisits: 0, notes: 'Reserva web ' + b.cita_id
+            });
+          }
+          importedCount++;
+          changed = true;
+          logActivity('web_booking_imported', `${b.cita_id} · ${b.cliente_nombre} (${aptDate})`);
+        });
+
+        // Cola de avisos / lista de espera
+        const localAv = JSON.parse(localStorage.getItem(INDEX_KEYS.AVISOS) || '[]');
+        const avMap = {};
+        if (!Array.isArray(state.colaAvisos)) state.colaAvisos = [];
+        state.colaAvisos.forEach(a => { if (a?.aviso_id) avMap[a.aviso_id] = a; });
+        if (Array.isArray(localAv)) localAv.forEach(a => { if (a?.aviso_id) avMap[a.aviso_id] = a; });
+        if (Array.isArray(extraCloudAvisos)) extraCloudAvisos.forEach(a => { if (a?.aviso_id) avMap[a.aviso_id] = a; });
+        const mergedAv = Object.values(avMap);
+        if (mergedAv.length !== state.colaAvisos.length) {
+          state.colaAvisos = mergedAv;
+          changed = true;
         }
+
         const wc = JSON.parse(localStorage.getItem(INDEX_KEYS.CRM) || '[]');
         if (Array.isArray(wc)) {
           wc.forEach(c => {
@@ -930,8 +1104,14 @@
             }
           });
         }
-        if (changed) saveState();
-      } catch (e) {}
+        if (changed) {
+          saveState(state, true);
+          if (importedCount > 0 && typeof showToast === 'function') {
+            showToast(`🌐 ${importedCount} nueva(s) cita(s) importada(s) desde la web`, 'info');
+          }
+        }
+        return importedCount;
+      } catch (e) { return 0; }
     }
 
     window.addEventListener('storage', () => { if (currentUser) { pullFromIndex(); render(); } });
@@ -994,16 +1174,18 @@
           id:p.id, title:p.title, tag:p.tag, description:p.description, price:Number(p.price||0),
           originalPrice:Number(p.originalPrice||0), imageUrl:p.imageUrl||'', expiresAt:p.expiresAt||'',
           durationDays:Number(p.durationDays||0), promoType:p.promoType||'free',
-          serviceIds:p.serviceIds||[], serviceNames:p.serviceNames||[], active:p.active!==false && (!p.expiresAt || todayStr() <= p.expiresAt)
+          serviceIds:p.serviceIds||[], serviceNames:p.serviceNames||[], actionType:p.actionType||'agendar', active:p.active!==false && (!p.expiresAt || todayStr() <= p.expiresAt)
         })),
         pubs: promos.filter(p => p.active !== false && (!p.expiresAt || todayStr() <= p.expiresAt)).map(p => ({
           id:p.id, titulo:p.title, etiqueta:p.tag||'Especial', descripcion:p.description||'', precio:Number(p.price||0),
           precioOriginal:Number(p.originalPrice||0), imagen:p.imageUrl||'', vence:p.expiresAt||'',
-          tipo:p.promoType||'free', servicios:p.serviceNames||[], estado:'ACTIVO'
+          tipo:p.promoType||'free', tipoAccion:p.actionType||'agendar', servicios:p.serviceNames||[], estado:'ACTIVO'
         })),
         pausedCourseIds: state.pausedCourseIds || [],
         hotmartCourses: state.hotmartCourses || [],
-        inPersonCourses: state.inPersonCourses || []
+        inPersonCourses: state.inPersonCourses || [],
+        codiConfig: { enabled: Boolean(state.config.codiEnabled), proxyUrl: state.config.codiProxyUrl || '', depositPct: Number(state.config.codiDepositPct || 0) },
+        trackingPixels: state.config.trackingPixels || {}
       };
       try {
         await fetch(url, {
@@ -1019,7 +1201,9 @@
               Ventas_SAT: state.sales, Asistencia: state.attendance, Citas: state.appointments,
               Clientas_CRM: state.clients, Publicaciones_Web: promos, Referidos: state.referrals,
               Cupones: state.couponTemplates || [], Sucursales: state.branches || [],
-              Inscripciones_Cursos: state.courseEnrollments || []
+              Inscripciones_Cursos: state.courseEnrollments || [],
+              Proveedores: state.suppliers || [], Compras: state.purchases || [],
+              Bitacora_Actividad: state.activityLog || []
             }
           })
         });
@@ -1129,9 +1313,24 @@
             currentUser = state.employees.find(e => e.id === currentUser.id && e.active) || state.employees.find(e => e.pin === currentUser.pin && e.active) || null;
             saveSession(currentUser);
           }
+          ensureV3State(state);
           isPullingCloud = false;
+          const webImp = pullFromIndex(data.reservasWeb || [], data.colaAvisos || []);
+          if (Array.isArray(data.codiPayments) && data.codiPayments.length) {
+            state.codiPayments = data.codiPayments;
+          }
+          mergeWebCourseEnrollments(data.inscripcionesWeb || []);
+          saveState(state, true);
           render();
-          if (!silent) showToast(`☁️ Datos descargados (${targetEnv === 'LIVE' ? 'EN VIVO' : 'DEMO'})`);
+          if (!silent) showToast(`☁️ Datos descargados (${targetEnv === 'LIVE' ? 'EN VIVO' : 'DEMO'})${webImp ? ` · +${webImp} cita(s) web` : ''}`);
+        } else {
+          // Aunque Cloud_State no cambió, SIEMPRE jalamos nuevas reservas web de Reservas_Web
+          const webImp = pullFromIndex(data.reservasWeb || [], data.colaAvisos || []);
+          if (Array.isArray(data.codiPayments) && data.codiPayments.length) {
+            state.codiPayments = data.codiPayments;
+          }
+          const enrImp = mergeWebCourseEnrollments(data.inscripcionesWeb || []);
+          if (webImp > 0 || enrImp > 0) render();
         }
         if (btn) btn.textContent = `☁️ Sync ${nowTime()}`;
       } catch {
@@ -1487,6 +1686,13 @@ Redes: @merakistudiojrz`;
       `);
     };
 
+    window.prefillSpecBook = (name, phone) => {
+      const n = document.getElementById('rb-name');
+      const p = document.getElementById('rb-phone');
+      if (n) { n.value = name || ''; n.focus(); }
+      if (p) p.value = phone || '';
+      showToast(`Listo para agendar futura cita con ${currentUser.name}`, 'info');
+    };
     window.saveRebookApt = (e, specialistId) => {
       e.preventDefault();
       const name = document.getElementById('rb-name').value.trim();
@@ -1498,7 +1704,7 @@ Redes: @merakistudiojrz`;
       if (!name || !s) return showToast('Selecciona un servicio', 'warn');
       const id = 'APT-' + Date.now().toString().slice(-4);
       state.appointments.push({
-        id, date, clientName: name, clientPhone: phone, status: 'SCHEDULED', source: 'REBOOK',
+        id, branchId: state.activeBranchId || 'br-1', date, clientName: name, clientPhone: phone, status: 'SCHEDULED', source: 'REBOOK',
         notes: 'Reagendada desde perfil especialista',
         items: [{ id:'ai-'+Date.now(), serviceId:s.id, serviceName:s.name, specialistId, startTime:time, durationMin:s.durationMin||60, priceMXN:s.priceMXN, completed:false }]
       });
@@ -1527,7 +1733,7 @@ Redes: @merakistudiojrz`;
       if (!resolvedItems.length) return showToast('Agrega al menos un servicio', 'warn');
       const newId = 'APT-' + Date.now().toString().slice(-4);
       state.appointments.push({
-        id: newId, date, clientName, clientPhone, status: 'SCHEDULED', source: 'LOCAL', notes, items: resolvedItems
+        id: newId, branchId: state.activeBranchId || 'br-1', date, clientName, clientPhone, status: 'SCHEDULED', source: 'LOCAL', notes, items: resolvedItems
       });
       if (clientPhone && !state.clients.some(c => c.phone === clientPhone)) {
         state.clients.push({ id:'cli-'+Date.now(), name:clientName, phone:clientPhone, email:'', stamps:0, totalVisits:0, notes:notes||'Desde Agenda' });
@@ -1580,7 +1786,8 @@ Redes: @merakistudiojrz`;
       e.preventDefault();
       const concept = document.getElementById('out-conc').value.trim(), amountMXN = parseFloat(document.getElementById('out-amt').value) || 0;
       if (!concept || amountMXN <= 0) return;
-      state.cashOuts.unshift({ id:'OUT-'+(state.cashOuts.length+1), date:todayStr(), time:nowTime(), concept, amountMXN, byName:currentUser.name });
+      state.cashOuts.unshift({ id:'OUT-'+(state.cashOuts.length+1), branchId: state.activeBranchId || 'br-1', date:todayStr(), time:nowTime(), concept, amountMXN, byName:currentUser.name });
+      logActivity('cash_out', `${concept} - ${fmtMXN(amountMXN)}`);
       saveState(); closeModal(); showToast(`Salida ${fmtMXN(amountMXN)} registrada`, 'info'); render();
     };
 
@@ -1749,6 +1956,16 @@ Redes: @merakistudiojrz`;
     };
 
     window.addPosItem = (id, asBox = false) => {
+      if (String(id).startsWith('COURSE-')) {
+        const cid = String(id).replace('COURSE-', '');
+        const c = (state.inPersonCourses || []).find(x => x.id === cid);
+        if (!c) return;
+        const key = 'COURSE_' + c.id;
+        const ex = posCart.find(x => x.cartKey === key);
+        if (ex) ex.qty += 1;
+        else posCart.push({ cartKey: key, serviceId: id, name: 'Curso: ' + c.title, brand: 'Cursos', qty: 1, unitPriceMXN: Number(c.priceMXN || 0), isBox: false, specialistId: null });
+        render(); return;
+      }
       const s = state.services.find(x => x.id === id); if (!s) return;
       const inv = state.inventory[s.id];
       if (inv?.type === 'product_stock' && inv.stock <= 0) return showToast(`Sin disponibilidad de ${s.name}`, 'error');
@@ -1758,8 +1975,8 @@ Redes: @merakistudiojrz`;
       const ex = posCart.find(c => c.cartKey === key);
       if (ex) ex.qty += 1;
       else posCart.push({
-        cartKey: key, serviceId: s.id, name: s.name + lbl, brand: s.brand, qty: 1, unitPriceMXN: price,
-        specialistId: s.brand === 'Meraki' ? (state.employees.find(e => e.role === 'SPECIALIST' && e.active)?.id || null) : null
+        cartKey: key, serviceId: s.id, name: s.name + lbl, brand: s.brand, qty: 1, unitPriceMXN: price, isBox: Boolean(asBox),
+        specialistId: s.brand === 'Meraki' ? (state.employees.find(e => empHasRole(e, 'SPECIALIST') && e.active)?.id || null) : null
       });
       render();
     };
@@ -1880,6 +2097,10 @@ Redes: @merakistudiojrz`;
       const t = calcPos(), rate = Number(state.config.exchangeRate) || 18, isUSD = posMethod === 'Efectivo USD';
       const cName = posClientName.trim() || 'Clienta General', cPhone = posClientPhone.trim();
       const saleItems = posCart.map(x => ({ ...x, unitCostMXN: Number(getItemCostMXN(x).toFixed(2)) }));
+      const isPartial = Boolean(posIsPartial && posPartialAmount !== '');
+      const paidNow = isPartial ? Math.max(0, Math.min(t.grand, parseFloat(posPartialAmount) || 0)) : t.grand;
+      const balanceDue = Math.max(0, Number((t.grand - paidNow).toFixed(2)));
+      const payStatus = balanceDue <= 0.01 ? 'PAID' : (paidNow > 0 ? 'PARTIAL' : 'PENDING');
       const sale = {
         id: 'VTA-' + (2000 + state.sales.length + 1), date: todayStr(), time: nowTime(),
         branchId: state.activeBranchId || 'br-1',
@@ -1888,9 +2109,14 @@ Redes: @merakistudiojrz`;
         discountMXN: Number(t.disc.toFixed(2)), couponCode: posCoupon?.code || '',
         costMXN: Number(t.costTotal.toFixed(2)), profitMXN: Number((t.tot - t.costTotal).toFixed(2)),
         tipMXN: Number(t.tip.toFixed(2)), tipMode: posTipMode, tipSplit: t.tipSplit, totalMXN: Number(t.tot.toFixed(2)),
+        paidMXN: Number(paidNow.toFixed(2)), balanceDueMXN: balanceDue, paymentStatus: payStatus,
+        dueDate: balanceDue > 0.01 ? (posDueDate || addDays(todayStr(), 15)) : '',
+        paymentHistory: [{ date: todayStr(), time: nowTime(), amountMXN: Number(paidNow.toFixed(2)), method: posMethod, by: currentUser.name, note: isPartial ? 'Anticipo / pago inicial' : 'Pago total' }],
+        codiQrId: window._lastPosCodiQrId || '',
         paymentMethod: posMethod, currencyUsed: isUSD ? 'USD' : 'MXN', exchangeRate: rate,
         cashierId: currentUser.id, cashierName: currentUser.name, cashierRole: currentUser.role
       };
+      window._lastPosCodiQrId = '';
       if (posCoupon && !posCoupon.isStamp && posCoupon.id) {
         const cRef = (state.couponTemplates || []).find(c => c.id === posCoupon.id);
         if (cRef) cRef.usedCount = (cRef.usedCount || 0) + 1;
@@ -1911,8 +2137,10 @@ Redes: @merakistudiojrz`;
         cli.totalVisits += 1;
         cli.stamps = posCoupon?.isStamp ? Math.max(0, cli.stamps - 5) : Math.min(5, (cli.stamps || 0) + 1);
       }
-      posCart = []; posCoupon = null; posTip = 0; posTipMode = 'general_fixed'; posTipPct = 0; posTipInd = {}; posReceived = ''; posAptId = null; posClientName = ''; posClientPhone = '';
-      saveState(); syncWithGoogle(true); showToast(`Cobrado ${sale.id}: ${fmtMXN(t.grand)}`); render();
+      logActivity('sale_created', `${sale.id} · ${cName} · ${fmtMXN(t.grand)} (${payStatus})`);
+      posCart = []; posCoupon = null; posTip = 0; posTipMode = 'general_fixed'; posTipPct = 0; posTipInd = {}; posReceived = ''; posAptId = null; posClientName = ''; posClientPhone = ''; posIsPartial = false; posPartialAmount = ''; posDueDate = '';
+      saveState(); syncWithGoogle(true); showToast(`Cobrado ${sale.id}: ${fmtMXN(paidNow)}${balanceDue > 0 ? ' (Saldo: ' + fmtMXN(balanceDue) + ')' : ''}`); render();
+      openReceiptModal(sale.id);
     };
 
     // UTILIDADES MANAGER / DUEÑO / ADMIN
@@ -2007,6 +2235,7 @@ Redes: @merakistudiojrz`;
         price: priceVal,
         originalPrice,
         promoType: promoDraftMode,
+        actionType: document.getElementById('wp-action')?.value || 'agendar',
         serviceIds,
         serviceNames,
         durationDays: days,
@@ -2173,7 +2402,7 @@ Redes: @merakistudiojrz`;
     window.saveEmployeeProfile = (e, id) => {
       e.preventDefault();
       const authPin = document.getElementById('ep-auth-pin')?.value.trim() || '';
-      if (!state.employees.some(x => x.active && ROLES[x.role].level >= 4 && x.pin === authPin)) {
+      if (!state.employees.some(x => x.active && getEmpMaxLevel(x) >= 4 && x.pin === authPin)) {
         return showToast('PIN de Dueño/Admin incorrecto', 'error');
       }
       const em = state.employees.find(x => x.id === id); if (!em) return;
@@ -2200,7 +2429,7 @@ Redes: @merakistudiojrz`;
     };
     window.moveToFormerEmployee = id => {
       const authPin = document.getElementById('ep-auth-pin')?.value.trim() || '';
-      if (!state.employees.some(x => x.active && ROLES[x.role].level >= 4 && x.pin === authPin)) {
+      if (!state.employees.some(x => x.active && getEmpMaxLevel(x) >= 4 && x.pin === authPin)) {
         return showToast('Ingresa PIN de Dueño/Admin arriba para dar de baja', 'error');
       }
       const em = state.employees.find(x => x.id === id); if (!em) return;
@@ -2231,7 +2460,7 @@ Redes: @merakistudiojrz`;
     };
     window.confirmDeleteFormerEmp = id => {
       const pin = document.getElementById('del-fe-pin')?.value.trim() || '';
-      if (!state.employees.some(x => x.active && ROLES[x.role].level >= 4 && x.pin === pin)) {
+      if (!state.employees.some(x => x.active && getEmpMaxLevel(x) >= 4 && x.pin === pin)) {
         return showToast('PIN no autorizado', 'error');
       }
       state.formerEmployees = (state.formerEmployees || []).filter(x => x.id !== id);
@@ -2276,7 +2505,7 @@ Redes: @merakistudiojrz`;
     };
     window.confirmDeleteCRM = id => {
       const pin = document.getElementById('del-crm-pin')?.value.trim() || '';
-      const ok = state.employees.some(e => e.active && ROLES[e.role].level >= 2 && e.pin === pin);
+      const ok = state.employees.some(e => e.active && getEmpMaxLevel(e) >= 2 && e.pin === pin);
       if (!ok) return showToast('PIN no autorizado para eliminar', 'error');
       const c = state.clients.find(x => x.id === id);
       state.clients = state.clients.filter(x => x.id !== id);
@@ -2400,7 +2629,7 @@ Redes: @merakistudiojrz`;
     }
 
     function viewHeader() {
-      const lvl = ROLES[currentUser.role].level;
+      const lvl = getEmpMaxLevel(currentUser);
       const isOwner = currentUser.role === 'OWNER';
       const tabs = [
         { id:'operativa', lbl:'👤 Mi Perfil & Turno', min:1, hide:isOwner },
@@ -2446,7 +2675,7 @@ Redes: @merakistudiojrz`;
     function viewOperativa() {
       const today = todayStr(), rec = state.attendance[currentUser.id]?.[today] || {}, inTurn = hasClockIn(currentUser.id);
       const mins = rec.clockOut ? (rec.workedMinutes || calcMins(rec)) : calcMins(rec), earn = getMyEarnings(currentUser.id);
-      const myApts = state.appointments.filter(a => a.date === today && (ROLES[currentUser.role].level >= 2 || a.items.some(i => i.specialistId === currentUser.id)));
+      const myApts = state.appointments.filter(a => a.date === today && (getEmpMaxLevel(currentUser) >= 2 || a.items.some(i => i.specialistId === currentUser.id)));
       const wk = state.scheduleWeeks[state.selectedWeekIdx] || state.scheduleWeeks[0], mySch = wk?.matrix?.[currentUser.id] || {};
 
       return `
@@ -2502,7 +2731,7 @@ Redes: @merakistudiojrz`;
                         ${a.status!=='PAID'?`<button type="button" onclick="sendToCashier('${a.id}')" class="px-3 py-1 rounded-xl bg-vino text-white text-xs font-bold cursor-pointer">Enviar a Caja</button>`:'<span class="px-2 py-1 text-xs font-bold text-bosque">Cobrada</span>'}
                       </div>
                     </div>
-                    ${(ROLES[currentUser.role].level>=2?a.items:a.items.filter(i=>i.specialistId===currentUser.id)).map(it=>`
+                    ${(getEmpMaxLevel(currentUser)>=2?a.items:a.items.filter(i=>i.specialistId===currentUser.id)).map(it=>`
                       <label class="flex items-center justify-between p-2.5 rounded-xl bg-white border border-arena text-xs cursor-pointer">
                         <span class="flex items-center gap-2"><input type="checkbox" ${it.completed?'checked':''} onchange="toggleStep('${a.id}','${it.id}')" class="accent-vino"/> <b class="${it.completed?'line-through text-tintaSuave':''}">${esc(it.serviceName)}</b> (${it.startTime}) <span class="text-[10px] text-tintaSuave">· ${esc(state.employees.find(e=>e.id===it.specialistId)?.name||'')}</span></span>
                         <span class="font-bold ${it.completed?'text-bosque':'text-amber-700'}">${it.completed?'✓ Terminado':'Pendiente'}</span>
@@ -2549,7 +2778,7 @@ Redes: @merakistudiojrz`;
 
       return `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="${isPriv?'lg:col-span-12':'lg:col-span-7'} space-y-6">
+          <div class="lg:col-span-7 space-y-6">
             <div class="bg-[#fffdfb] rounded-3xl p-6 border border-arena shadow-tarjeta">
               <div class="flex justify-between items-center mb-4">
                 <div><h2 class="font-editorial text-2xl font-bold text-tinta">${mNames[calMonth]} ${calYear}</h2><p class="text-xs text-tintaSuave">Ligado con reservas web de index.html</p></div>
@@ -2574,14 +2803,47 @@ Redes: @merakistudiojrz`;
               <h3 class="font-editorial text-xl font-bold">Citas: ${calDate}</h3>
               ${!dayApts.length ? '<p class="text-xs text-tintaSuave">Sin citas en esta fecha.</p>' : dayApts.map(a => `
                 <div class="p-4 rounded-2xl border border-arena bg-crema/70 space-y-2 text-xs">
-                  <div class="flex justify-between items-center"><b>${esc(a.clientName)} ${a.source==='WEB_INDEX'?'🌐 Web':''}</b>${a.status!=='PAID'&&!isPriv?`<button type="button" onclick="loadAptPos('${a.id}')" class="px-3 py-1 rounded-xl bg-bosque text-white font-bold cursor-pointer">Cobrar</button>`:`<span class="px-2.5 py-0.5 rounded-full bg-cremaSuave font-bold">${STATUS_ES[a.status]||a.status}</span>`}</div>
-                  ${a.items.map(it=>`<div class="bg-white px-3 py-1.5 rounded-xl border border-arena flex justify-between"><span><b>${it.startTime}</b> · ${esc(it.serviceName)}</span><span>${esc(state.employees.find(e=>e.id===it.specialistId)?.name||'')}</span></div>`).join('')}
+                  <div class="flex flex-wrap justify-between items-center gap-2">
+                    <b>${esc(a.clientName)} ${a.source==='WEB_INDEX'?'🌐 Web':''}</b>
+                    <div class="flex items-center gap-1.5">
+                      ${isPriv ? `<button type="button" onclick="prefillSpecBook('${esc(a.clientName)}','${esc(a.clientPhone||'')}')" class="px-2.5 py-1 rounded-xl bg-vinoClaro text-vino font-bold cursor-pointer">📅 Repetir conmigo</button>` : ''}
+                      ${a.status!=='PAID'&&!isPriv?`<button type="button" onclick="loadAptPos('${a.id}')" class="px-3 py-1 rounded-xl bg-bosque text-white font-bold cursor-pointer">Cobrar</button>`:`<span class="px-2.5 py-0.5 rounded-full ${a.status==='READY_FOR_CASHIER'?'bg-emerald-100 text-emerald-900':'bg-cremaSuave'} font-bold">${STATUS_ES[a.status]||a.status}</span>`}
+                    </div>
+                  </div>
+                  ${a.items.map(it=>{
+                    const canToggle = !isPriv || it.specialistId === currentUser.id;
+                    const spName = state.employees.find(e=>e.id===it.specialistId)?.name||'';
+                    return `<div class="bg-white px-3 py-2 rounded-xl border ${it.completed?'border-emerald-300 bg-emerald-50/50':'border-arena'} flex flex-wrap items-center justify-between gap-2">
+                      <span><b>${it.startTime}</b> · ${esc(it.serviceName)} <span class="text-tintaSuave">(${esc(spName)})</span></span>
+                      ${canToggle && a.status !== 'PAID' ? `<button type="button" onclick="toggleStep('${a.id}','${it.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${it.completed?'bg-bosque text-white':'bg-cremaSuave border border-arena text-tinta hover:bg-emerald-50'}">${it.completed?'✓ Terminado':'Marcar terminado'}</button>` : `<span class="text-[11px] font-bold ${it.completed?'text-bosqueOscuro':'text-tintaSuave'}">${it.completed?'✓ Terminado':'Pendiente'}</span>`}
+                    </div>`;
+                  }).join('')}
                 </div>
               `).join('')}
             </div>
           </div>
 
-          ${!isPriv ? `
+          ${isPriv ? `
+            <div class="lg:col-span-5 bg-[#fffdfb] rounded-3xl p-6 border border-arena shadow-tarjeta space-y-4 h-fit">
+              <div>
+                <h3 class="font-editorial text-2xl font-bold text-tinta">Agendar Conmigo</h3>
+                <p class="text-xs text-tintaSuave">Tu clienta queda agendada directo con <b>${esc(currentUser.name)}</b> (fecha futura).</p>
+              </div>
+              <form onsubmit="saveRebookApt(event, '${currentUser.id}')" class="space-y-3 text-xs">
+                <input type="text" id="rb-name" required placeholder="Nombre de la clienta *" class="w-full px-3 py-2.5 rounded-xl border border-arena bg-crema" />
+                <input type="tel" id="rb-phone" placeholder="WhatsApp / Teléfono" class="w-full px-3 py-2.5 rounded-xl border border-arena bg-crema" />
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="date" id="rb-date" value="${calDate}" required class="px-3 py-2.5 rounded-xl border border-arena bg-crema font-bold" />
+                  <input type="time" id="rb-time" value="10:00" required class="px-3 py-2.5 rounded-xl border border-arena bg-crema font-bold" />
+                </div>
+                <select id="rb-srv" required class="w-full px-3 py-2.5 rounded-xl border border-arena bg-crema font-semibold">
+                  <option value="">— Selecciona un servicio —</option>
+                  ${meraki.map(x=>`<option value="${x.id}">${esc(x.name)} (${fmtMXN(x.priceMXN)})</option>`).join('')}
+                </select>
+                <button type="submit" class="w-full py-3 rounded-xl bg-vino hover:bg-vinoOscuro text-white font-extrabold text-sm cursor-pointer">📅 Agendar con ${esc(currentUser.name.split(' ')[0])}</button>
+              </form>
+            </div>
+          ` : `
             <div class="lg:col-span-5 bg-[#fffdfb] rounded-3xl p-6 border border-arena shadow-tarjeta space-y-4 h-fit">
               <h3 class="font-editorial text-2xl font-bold text-tinta">Nueva Cita Multi-Servicio</h3>
               <form onsubmit="createApt(event)" class="space-y-3 text-xs">
@@ -2616,7 +2878,7 @@ Redes: @merakistudiojrz`;
                 <button type="submit" class="w-full py-3 rounded-2xl bg-vino text-white font-extrabold cursor-pointer">Confirmar Cita</button>
               </form>
             </div>
-          ` : ''}
+          `}
         </div>
       `;
     }
@@ -2624,7 +2886,12 @@ Redes: @merakistudiojrz`;
     function viewCaja() {
       const t = todayStr(), pending = state.appointments.filter(a => a.status !== 'PAID' && a.date === t);
       const q = posSearch.trim().toLowerCase();
-      const cat = state.services.filter(s => s.active && (posBrand === 'TODOS' || s.brand === posBrand) && (!q || s.name.toLowerCase().includes(q) || s.sub.toLowerCase().includes(q)));
+      const coursePosItems = (state.inPersonCourses || []).filter(c => c && c.active !== false).map(c => ({
+        id: 'COURSE-' + c.id, name: '🎓 ' + (c.title || 'Curso Presencial'), brand: 'Cursos', category: c.date || 'Presencial',
+        priceMXN: Number(c.priceMXN || 0), durationMin: 0, active: true, _isCourse: true, _courseId: c.id
+      }));
+      const _origCat = state.services.filter(s => s.active && (posBrand === 'TODOS' || s.brand === posBrand) && (!q || s.name.toLowerCase().includes(q) || s.sub.toLowerCase().includes(q)));
+      const cat = posBrand === 'Cursos' ? coursePosItems.filter(c => !q || c.name.toLowerCase().includes(q)) : _origCat;
       const specs = state.employees.filter(e => e.role === 'SPECIALIST' && e.active), tot = calcPos(), exp = getRegExpected();
       const cli = state.clients.find(c => (posClientPhone && c.phone === posClientPhone) || (posClientName && c.name.toLowerCase() === posClientName.trim().toLowerCase()));
 
@@ -2701,11 +2968,15 @@ Redes: @merakistudiojrz`;
               <div class="bg-[#fffdfb] rounded-3xl p-5 border border-arena shadow-tarjeta space-y-4">
                 <div class="flex flex-wrap justify-between gap-2">
                   <div class="flex flex-wrap gap-1.5">
-                    ${['TODOS','Meraki','Omnilife','Seytú','Breas'].map(b => `<button type="button" onclick="setPosBrand('${b}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${posBrand===b?'bg-vino text-white':'bg-cremaSuave text-tinta'}">${b==='Breas'?`<img src="${BREAS_LOGO_URL}" alt="Breas" class="inline w-4 h-4 rounded-full object-cover mr-1 -mt-0.5" />`:''}${b}</button>`).join('')}
+                    ${['TODOS','Meraki','Omnilife','Seytú','Breas','Cursos'].map(b => {
+      const logo = BRAND_LOGOS[b];
+      const img = logo ? `<img src="${logo}" alt="${b}" onerror="this.style.display='none'" class="inline w-4 h-4 rounded-full object-cover mr-1 -mt-0.5 bg-white" />` : (b === 'Cursos' ? '🎓 ' : '');
+      return `<button type="button" onclick="setPosBrand('${b}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer inline-flex items-center ${posBrand===b?'bg-vino text-white':'bg-cremaSuave text-tinta'}">${img}${b}</button>`;
+    }).join('')}
                   </div>
                   <button type="button" onclick="openCustomCharge()" class="px-3.5 py-1.5 rounded-full bg-doradoSuave border border-dorado text-xs font-extrabold cursor-pointer">+ Cobro Libre ($X)</button>
                 </div>
-                <input type="text" value="${esc(posSearch)}" oninput="setPosSearch(this.value)" placeholder="Buscar servicio Meraki, Omnilife, Seytú o Breas..." class="w-full px-4 py-2 rounded-2xl border border-arena bg-crema text-xs" />
+                <input type="text" value="${esc(posSearch)}" id="pos-search-inp" oninput="setPosSearch(this.value)" placeholder="Buscar servicio Meraki, Omnilife, Seytú o Breas..." class="w-full px-4 py-2 rounded-2xl border border-arena bg-crema text-xs" />
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[430px] overflow-y-auto pr-1">
                   ${cat.map(s => {
                     const inv = state.inventory[s.id], isP = inv?.type === 'product_stock';
@@ -2734,7 +3005,7 @@ Redes: @merakistudiojrz`;
               <div class="flex justify-between items-center border-b border-arena pb-2"><h3 class="font-editorial text-2xl font-bold">Ticket</h3>${posCart.length?`<button type="button" onclick="clearPosTicket()" class="text-xs font-bold text-vino cursor-pointer">Vaciar</button>`:''}</div>
               <div class="grid grid-cols-2 gap-2 text-xs">
                 <input type="text" value="${esc(posClientName)}" oninput="setPosClientName(this.value)" placeholder="Nombre Clienta" class="px-2.5 py-1.5 rounded-xl border border-arena bg-crema" />
-                <input type="text" value="${esc(posClientPhone)}" oninput="setPosClientPhone(this.value)" placeholder="Tel. (Sellos)" class="px-2.5 py-1.5 rounded-xl border border-arena bg-crema" />
+                <input type="text" value="${esc(posClientPhone)}" id="pos-phone-inp" oninput="setPosClientPhone(this.value)" placeholder="Tel. (Sellos)" class="px-2.5 py-1.5 rounded-xl border border-arena bg-crema" />
               </div>
               ${cli ? `<div class="flex justify-between text-xs font-bold text-vino"><span>Sellos: ${cli.stamps}/5 ★</span>${cli.stamps>=5?`<button type="button" onclick="redeemStamps()" class="px-2 py-0.5 rounded-lg bg-bosque text-white cursor-pointer">Canjear</button>`:''}</div>` : ''}
               <div class="space-y-1.5 max-h-48 overflow-y-auto">
@@ -2762,9 +3033,9 @@ Redes: @merakistudiojrz`;
                   </select>
                 </div>
                 ${posTipMode === 'general_fixed' ? `
-                  <input type="number" min="0" step="10" value="${posTip}" oninput="setPosTip(this.value)" placeholder="Ej. 200 MXN" class="w-full px-2.5 py-1.5 rounded-xl border border-arena bg-white font-bold" />
+                  <input type="number" min="0" step="10" value="${posTip}" id="pos-tip-inp" oninput="setPosTip(this.value)" placeholder="Ej. 200 MXN" class="w-full px-2.5 py-1.5 rounded-xl border border-arena bg-white font-bold" />
                 ` : posTipMode === 'general_pct' ? `
-                  <div class="flex items-center gap-2"><input type="number" min="0" max="100" step="1" value="${posTipPct}" oninput="setPosTipPct(this.value)" placeholder="% del ticket" class="flex-1 px-2.5 py-1.5 rounded-xl border border-arena bg-white font-bold" /><span class="font-bold text-vino">${fmtMXN(tot.tip)}</span></div>
+                  <div class="flex items-center gap-2"><input type="number" min="0" max="100" step="1" value="${posTipPct}" id="pos-tip-pct-inp" oninput="setPosTipPct(this.value)" placeholder="% del ticket" class="flex-1 px-2.5 py-1.5 rounded-xl border border-arena bg-white font-bold" /><span class="font-bold text-vino">${fmtMXN(tot.tip)}</span></div>
                 ` : `
                   <div class="space-y-1.5">
                     ${!tot.specIds.length ? '<p class="text-[10px] text-tintaSuave">Asigna una especialista al servicio para propina individual.</p>' : tot.specIds.map(sid => {
@@ -2809,6 +3080,19 @@ Redes: @merakistudiojrz`;
                   </div>
                 `;
               })() : ''}
+              <div class="p-3 rounded-2xl border border-arena bg-crema/70 space-y-2 text-xs">
+                <label class="flex items-center gap-2 font-bold text-tinta cursor-pointer">
+                  <input type="checkbox" ${posIsPartial?'checked':''} onchange="setPosIsPartial(this.checked)" class="rounded" />
+                  Pago parcial / Anticipo / Dejar saldo pendiente
+                </label>
+                ${posIsPartial ? `
+                  <div class="grid grid-cols-2 gap-2 pt-1">
+                    <div><label class="block text-[10px] font-bold text-tintaSuave">Abono hoy (MXN)</label><input type="number" step="0.01" min="0" value="${esc(posPartialAmount)}" oninput="setPosPartialAmount(this.value)" placeholder="Ej. 300" class="w-full px-2.5 py-1.5 rounded-xl border border-arena bg-white font-bold" /></div>
+                    <div><label class="block text-[10px] font-bold text-tintaSuave">Fecha límite saldo</label><input type="date" value="${esc(posDueDate || addDays(todayStr(),15))}" onchange="setPosDueDate(this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-arena bg-white font-bold" /></div>
+                  </div>
+                ` : ''}
+              </div>
+              ${posMethod === 'CoDi' ? `<button type="button" onclick="openPosCodiModal()" class="w-full py-3 rounded-2xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-sm cursor-pointer">📲 Generar QR CoDi (pey)</button>` : ''}
               <button type="button" onclick="finishSale()" class="w-full py-3.5 rounded-2xl bg-vino hover:bg-vinoOscuro text-white font-extrabold text-sm cursor-pointer">Cobrar Ticket</button>
             </div>
           </div>
@@ -3089,6 +3373,13 @@ Redes: @merakistudiojrz`;
                   <input type="text" id="wp-g" placeholder="Etiqueta" class="px-3 py-2 rounded-xl border bg-white" />
                 </div>
                 <p class="text-[10px] text-tintaSuave">Duración en días (ej. <b>15</b>). Al llegar a 0 se pausa sola y desaparece de <b>index.html</b> y <b>Caja</b>. Pon <b>0</b> si no vence.</p>
+                <div>
+                  <label class="block text-[10px] font-bold text-tintaSuave mb-1">Acción del botón en index.html</label>
+                  <select id="wp-action" class="w-full px-3 py-2 rounded-xl border bg-white font-bold">
+                    <option value="agendar">📅 Agendar (para servicios)</option>
+                    <option value="comprar">🛒 Comprar (para productos / promos)</option>
+                  </select>
+                </div>
                 <input type="url" id="wp-img" placeholder="Enlace de imagen (URL opcional)" class="w-full px-3 py-2 rounded-xl border bg-white" />
                 <input type="text" id="wp-d" placeholder="Descripción..." class="w-full px-3 py-2 rounded-xl border bg-white" />
                 <button type="submit" class="w-full py-2 rounded-xl bg-vino text-white font-bold cursor-pointer">Publicar Oferta</button>
@@ -3451,6 +3742,9 @@ Redes: @merakistudiojrz`;
               `).join('')}
             </div>
           </div>
+          ${window._codiConfigCard()}
+          ${window._trackingPixelsCard()}
+
         </div>
       `;
     }
@@ -3528,6 +3822,7 @@ Redes: @merakistudiojrz`;
       if (lvl >= 3) opItems.push({ id:'manager', icon:'📋', lbl:'Manager & Ofertas' });
       if (!isOwner && !isAdmin) opItems.push({ id:'operativa', icon:'👤', lbl:'Mi Perfil & Turno' });
       if (lvl >= 2) opItems.push({ id:'caja', icon:'💳', lbl:'Caja & Cobros' });
+      if (lvl >= 2) opItems.push({ id:'ventas', icon:'🧾', lbl:'Ventas & Compras' });
       opItems.push({ id:'agenda', icon:'📅', lbl:'Agenda & Citas' });
       if (lvl >= 2) opItems.push({ id:'crm', icon:'💎', lbl:'CRM & Sellos' });
       opItems.push({ id:'comunicador', icon:'💬', lbl:'Comunicador' });
@@ -3607,6 +3902,7 @@ Redes: @merakistudiojrz`;
       if ((isOwner || isAdmin) && activeTab === 'operativa') activeTab = isAdmin ? 'sistema' : 'dueno';
       if (isOwner && !isAdmin && activeTab === 'sistema') activeTab = 'dueno';
       if (activeTab === 'caja' && lvl < 2) activeTab = 'operativa';
+      if (activeTab === 'ventas' && lvl < 2) activeTab = 'operativa';
       if (activeTab === 'crm' && lvl < 2) activeTab = 'operativa';
       if (activeTab === 'manager' && lvl < 3) activeTab = 'operativa';
       if (activeTab === 'dueno' && lvl < 4) activeTab = 'operativa';
@@ -3617,15 +3913,713 @@ Redes: @merakistudiojrz`;
       if (activeTab === 'operativa') content = viewOperativa();
       else if (activeTab === 'agenda') content = viewAgenda();
       else if (activeTab === 'caja') content = viewCaja();
+      else if (activeTab === 'ventas') content = viewVentasCompras();
       else if (activeTab === 'crm') content = viewCRM();
       else if (activeTab === 'manager') content = viewManager();
       else if (activeTab === 'dueno') content = viewDueno();
       else if (activeTab === 'comunicador') content = viewComunicador();
       else if (activeTab === 'sistema') content = viewSistema();
 
+      const _ae = document.activeElement;
+      const _focusInfo = (_ae && (_ae.tagName === 'INPUT' || _ae.tagName === 'TEXTAREA') && _ae.id)
+        ? { id: _ae.id, start: _ae.selectionStart, end: _ae.selectionEnd }
+        : null;
       app.innerHTML = renderUnifiedShell(content);
+      if (_focusInfo) {
+        const _el = document.getElementById(_focusInfo.id);
+        if (_el) {
+          _el.focus();
+          try { if (_focusInfo.start !== null) _el.setSelectionRange(_focusInfo.start, _focusInfo.end); } catch (e) {}
+        }
+      }
     };
 
+
+
+    // === CO DI (pey), RECIBO IMPRIMIBLE Y MÓDULO VENTAS & COMPRAS ===
+    let posIsPartial = false, posPartialAmount = '', posDueDate = '';
+    let salesSubTab = 'historial'; // historial | ledger | compras | csv | bitacora
+    let salesFilterStatus = 'ALL', salesSearch = '';
+    window.setSalesSubTab = (id) => { salesSubTab = id; render(); };
+    window.setSalesFilterStatus = (v) => { salesFilterStatus = v; render(); };
+    window.setSalesSearch = (v) => { salesSearch = v; render(); };
+    window.setPosIsPartial = (v) => { posIsPartial = Boolean(v); render(); };
+    window.setPosPartialAmount = (v) => { posPartialAmount = v; };
+    window.setPosDueDate = (v) => { posDueDate = v; };
+    let _posCodiPoll = null;
+    window._lastPosCodiQrId = '';
+
+    window.saveCodiConfig = (e) => {
+      e.preventDefault();
+      state.config.codiEnabled = Boolean(document.getElementById('cfg-codi-enabled')?.checked);
+      state.config.codiProxyUrl = (document.getElementById('cfg-codi-proxy')?.value || '').trim().replace(/\/+$/, '');
+      state.config.codiDepositPct = Math.max(0, Math.min(100, Number(document.getElementById('cfg-codi-pct')?.value || 0)));
+      logActivity('config_updated', `CoDi pey ${state.config.codiEnabled ? 'ACTIVO' : 'OFF'} · Anticipo web ${state.config.codiDepositPct}%`);
+      saveState(); syncWithGoogle(true); showToast('Configuración CoDi (pey) guardada'); render();
+    };
+
+    window.openPosCodiModal = async () => {
+      if (!posCart.length) return showToast('Ticket vacío', 'warn');
+      const t = calcPos();
+      const amount = (posIsPartial && posPartialAmount !== '') ? Math.max(0, Math.min(t.grand, parseFloat(posPartialAmount) || 0)) : t.grand;
+      if (!amount || amount <= 0) return showToast('Monto inválido', 'warn');
+
+      if (!state.config.codiEnabled || !state.config.codiProxyUrl) {
+        openModal(`
+          <div class="space-y-3 text-center">
+            <h3 class="font-editorial text-2xl font-bold text-tinta">📲 Configurar CoDi (pey)</h3>
+            <p class="text-xs text-tintaSuave">Aún no has pegado la URL de tu Worker de pey. Ve a <b>Dashboard &amp; Google → CoDi (pey)</b> para activarlo.</p>
+            <p class="text-[11px] bg-crema p-3 rounded-xl border border-arena">Monto a cobrar: <b>${fmtMXN(amount)}</b></p>
+            <button type="button" onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-tinta text-white font-bold text-xs cursor-pointer">Cerrar</button>
+          </div>
+        `);
+        return;
+      }
+
+      if (_posCodiPoll) { clearInterval(_posCodiPoll); _posCodiPoll = null; }
+      const numRef = String(Date.now()).slice(-7);
+      openModal(`<div class="text-center py-6 space-y-2"><h3 class="font-editorial text-2xl font-bold">Generando QR CoDi...</h3><p class="text-xs text-tintaSuave">Conectando con pey por ${fmtMXN(amount)}</p></div>`);
+      try {
+        const res = await fetch(`${state.config.codiProxyUrl}/api/codi/qr`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ amount: Number(amount.toFixed(2)), concept: `POS Meraki ${numRef}`, expiration: 600, numRef })
+        });
+        const data = await res.json();
+        if (!res.ok || !data?.ok) throw new Error(data?.error || 'Error al generar QR CoDi');
+        const qrSrc = data.qrCode || data.qrImage || data.image || data.qr || '';
+        const codiQrId = data.codiQrId || data.id || '';
+        window._lastPosCodiQrId = codiQrId;
+        const imgHtml = qrSrc
+          ? `<img src="${String(qrSrc).startsWith('data:') || String(qrSrc).startsWith('http') ? qrSrc : 'data:image/png;base64,' + qrSrc}" alt="QR CoDi" class="mx-auto w-56 h-56 rounded-2xl border border-indigo-200 bg-white p-2" />`
+          : `<pre class="text-[10px] bg-crema p-2 rounded-xl overflow-auto">${esc(JSON.stringify(data, null, 2))}</pre>`;
+
+        openModal(`
+          <div class="space-y-3 text-center">
+            <h3 class="font-editorial text-2xl font-bold text-indigo-900">📲 Escanea para pagar (CoDi)</h3>
+            <p class="text-2xl font-extrabold text-vino">${fmtMXN(amount)}</p>
+            ${imgHtml}
+            <p id="pos-codi-status" class="text-xs font-bold text-indigo-700">Esperando confirmación de pey...</p>
+            <div class="flex gap-2">
+              <button type="button" onclick="if(_posCodiPoll){clearInterval(_posCodiPoll);_posCodiPoll=null;}closeModal()" class="flex-1 py-2.5 rounded-xl bg-cremaSuave font-bold text-xs cursor-pointer">Cancelar</button>
+              <button type="button" onclick="if(_posCodiPoll){clearInterval(_posCodiPoll);_posCodiPoll=null;}closeModal();finishSale();" class="flex-1 py-2.5 rounded-xl bg-bosque text-white font-bold text-xs cursor-pointer">Confirmar manual y cobrar</button>
+            </div>
+          </div>
+        `);
+
+        _posCodiPoll = setInterval(async () => {
+          try {
+            const sr = await fetch(`${state.config.codiProxyUrl}/api/codi/status?id=${encodeURIComponent(codiQrId)}&ref=${encodeURIComponent(numRef)}`);
+            const sd = await sr.json();
+            if (sd?.paid) {
+              clearInterval(_posCodiPoll); _posCodiPoll = null;
+              logActivity('codi_paid', `CoDi ${codiQrId} · ${fmtMXN(amount)}`);
+              closeModal();
+              showToast('✅ ¡Pago CoDi confirmado por pey!');
+              finishSale();
+            }
+          } catch (e) {}
+        }, 4000);
+      } catch (err) {
+        openModal(`
+          <div class="space-y-3 text-center">
+            <h3 class="font-editorial text-xl font-bold text-vino">Error CoDi (pey)</h3>
+            <p class="text-xs text-tintaSuave">${esc(String(err.message || err))}</p>
+            <button type="button" onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-tinta text-white font-bold text-xs cursor-pointer">Cerrar</button>
+          </div>
+        `);
+      }
+    };
+
+    // === RECIBO / TICKET IMPRIMIBLE (80mm y Carta/A4) ===
+    window.openReceiptModal = (saleId) => {
+      const s = state.sales.find(x => x.id === saleId);
+      if (!s) return showToast('Venta no encontrada', 'error');
+      const br = (state.branches || []).find(b => b.id === s.branchId) || { name: 'Meraki Studio', phone: '656 798 9207' };
+      const totConTip = Number(s.totalMXN || 0) + Number(s.tipMXN || 0);
+      const paid = s.paidMXN !== undefined ? Number(s.paidMXN) : totConTip;
+      const bal = s.balanceDueMXN !== undefined ? Number(s.balanceDueMXN) : Math.max(0, totConTip - paid);
+      const itemsRows = (s.items || []).map(i => `
+        <div class="flex justify-between py-1 border-b border-dashed border-arena/70">
+          <span class="pr-2">${i.qty || 1}x ${esc(i.name)}</span>
+          <span class="font-bold whitespace-nowrap">${fmtMXN(Number(i.unitPriceMXN || 0) * Number(i.qty || 1))}</span>
+        </div>`).join('');
+      const waText = encodeURIComponent(
+        `🧾 *Meraki Studio — Recibo ${s.id}*\nFecha: ${s.date} ${s.time}\nClienta: ${s.clientName}\n` +
+        (s.items || []).map(i => `• ${i.qty||1}x ${i.name}: ${fmtMXN(Number(i.unitPriceMXN||0)*Number(i.qty||1))}`).join('\n') +
+        `\nTotal: ${fmtMXN(totConTip)}\nPagado: ${fmtMXN(paid)}` +
+        (bal > 0.01 ? `\n*Saldo pendiente: ${fmtMXN(bal)}* (vence ${s.dueDate||'-'})` : '') +
+        `\n¡Gracias por tu preferencia!`
+      );
+      const cleanPhone = String(s.clientPhone || '').replace(/\D+/g, '');
+      const waUrl = cleanPhone ? `https://wa.me/${cleanPhone.length===10?'52'+cleanPhone:cleanPhone}?text=${waText}` : `https://wa.me/?text=${waText}`;
+
+      openModal(`
+        <div class="space-y-3">
+          <div id="printable-receipt" class="bg-white border border-arena rounded-2xl p-4 text-xs text-tinta space-y-2">
+            <div class="text-center border-b border-dashed border-arena pb-2">
+              <h3 class="font-editorial text-2xl font-bold">${esc(br.name || 'Meraki Studio')}</h3>
+              <p class="text-[10px] text-tintaSuave">Tel: ${esc(br.phone || '656 798 9207')} · Ciudad Juárez, Chih.</p>
+              <p class="font-mono font-bold text-[11px] mt-1">RECIBO ${esc(s.id)} · ${s.date} ${s.time}</p>
+            </div>
+            <p class="text-[11px]"><b>Clienta:</b> ${esc(s.clientName)} ${s.clientPhone ? '· ' + esc(s.clientPhone) : ''}</p>
+            <div class="py-1">${itemsRows}</div>
+            <div class="space-y-0.5 text-[11px] pt-1">
+              <div class="flex justify-between"><span>Subtotal + IVA:</span><span>${fmtMXN(s.subtotalMXN)} + ${fmtMXN(s.ivaMXN)}</span></div>
+              ${s.discountMXN > 0 ? `<div class="flex justify-between text-emerald-700"><span>Descuento:</span><span>-${fmtMXN(s.discountMXN)}</span></div>` : ''}
+              ${s.tipMXN > 0 ? `<div class="flex justify-between"><span>Propina:</span><span>${fmtMXN(s.tipMXN)}</span></div>` : ''}
+              <div class="flex justify-between text-sm font-extrabold pt-1 border-t border-arena"><span>TOTAL:</span><span>${fmtMXN(totConTip)}</span></div>
+              <div class="flex justify-between text-bosqueOscuro font-bold"><span>Pagado (${esc(s.paymentMethod)}):</span><span>${fmtMXN(paid)}</span></div>
+              ${bal > 0.01 ? `<div class="flex justify-between text-vino font-extrabold"><span>Saldo pendiente${s.dueDate?' ('+s.dueDate+')':''}:</span><span>${fmtMXN(bal)}</span></div>` : ''}
+            </div>
+            <p class="text-center text-[10px] text-tintaSuave pt-2 border-t border-dashed border-arena">¡Gracias por elegir Meraki Studio!</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button type="button" onclick="printReceiptMode('thermal')" class="py-2.5 rounded-xl bg-tinta text-white font-bold cursor-pointer">🖨️ Imprimir 80mm</button>
+            <button type="button" onclick="printReceiptMode('letter')" class="py-2.5 rounded-xl bg-crema border border-arena font-bold cursor-pointer">📄 Imprimir Carta</button>
+            <button type="button" onclick="downloadReceiptTxt('${s.id}')" class="py-2.5 rounded-xl bg-dorado/30 border border-dorado font-bold cursor-pointer">⬇️ Descargar TXT</button>
+            <a href="${waUrl}" target="_blank" rel="noopener" class="py-2.5 rounded-xl bg-emerald-700 text-white font-bold text-center">💬 WhatsApp</a>
+          </div>
+          <button type="button" onclick="closeModal()" class="w-full py-2 rounded-xl bg-cremaSuave font-bold text-xs cursor-pointer">Cerrar</button>
+        </div>
+      `);
+    };
+
+    window.printReceiptMode = (mode) => {
+      const el = document.getElementById('printable-receipt');
+      if (!el) return;
+      const w = window.open('', '_blank', mode === 'thermal' ? 'width=340,height=600' : 'width=800,height=900');
+      if (!w) return showToast('Permite ventanas emergentes para imprimir', 'warn');
+      w.document.write(`<!doctype html><html><head><title>Recibo Meraki</title><style>
+        body{font-family:Arial,sans-serif;padding:${mode==='thermal'?'6px':'28px'};max-width:${mode==='thermal'?'80mm':'190mm'};margin:0 auto;font-size:${mode==='thermal'?'11px':'13px'};color:#1f1714}
+        .flex{display:flex;justify-content:space-between;gap:8px}.text-center{text-align:center}.font-bold,.font-extrabold{font-weight:700}
+        .border-b{border-bottom:1px dashed #ccc;padding-bottom:4px;margin-bottom:4px}.border-t{border-top:1px dashed #ccc;padding-top:4px;margin-top:4px}
+      </style></head><body>${el.innerHTML}<script>window.onload=()=>{window.print();}<\/script></body></html>`);
+      w.document.close();
+    };
+
+    window.downloadReceiptTxt = (saleId) => {
+      const s = state.sales.find(x => x.id === saleId);
+      if (!s) return;
+      const tot = Number(s.totalMXN || 0) + Number(s.tipMXN || 0);
+      const lines = [
+        'MERAKI STUDIO — RECIBO ' + s.id,
+        'Fecha: ' + s.date + ' ' + s.time,
+        'Clienta: ' + s.clientName + (s.clientPhone ? ' (' + s.clientPhone + ')' : ''),
+        '----------------------------------------',
+        ...(s.items || []).map(i => `${i.qty||1}x ${i.name}  ${fmtMXN(Number(i.unitPriceMXN||0)*Number(i.qty||1))}`),
+        '----------------------------------------',
+        'TOTAL: ' + fmtMXN(tot),
+        'Pagado (' + s.paymentMethod + '): ' + fmtMXN(s.paidMXN !== undefined ? s.paidMXN : tot),
+        ...(Number(s.balanceDueMXN || 0) > 0.01 ? ['SALDO PENDIENTE: ' + fmtMXN(s.balanceDueMXN)] : []),
+        '¡Gracias por tu preferencia!'
+      ].join('\n');
+      const blob = new Blob([lines], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `recibo_${s.id}.txt`;
+      a.click();
+    };
+
+    // === ACCIONES DE HISTORIAL DE VENTAS ===
+    window.duplicateSaleToPos = (saleId) => {
+      const s = state.sales.find(x => x.id === saleId);
+      if (!s) return;
+      posCart = (s.items || []).map(i => ({ ...i, cartKey: (i.serviceId || 'CUSTOM') + '-' + Date.now() + '-' + Math.random().toString(36).slice(2,5) }));
+      posClientName = s.clientName || '';
+      posClientPhone = s.clientPhone || '';
+      posMethod = s.paymentMethod || 'Efectivo MXN';
+      activeTab = 'caja';
+      showToast(`Venta ${s.id} duplicada en Caja`);
+      render();
+    };
+
+    window.openReceivePaymentModal = (saleId) => {
+      const s = state.sales.find(x => x.id === saleId);
+      if (!s) return;
+      openModal(`
+        <h3 class="font-editorial text-2xl font-bold mb-2">Recibir Abono — ${esc(s.id)}</h3>
+        <p class="text-xs text-tintaSuave mb-3">Clienta: <b>${esc(s.clientName)}</b> · Saldo actual: <b class="text-vino">${fmtMXN(s.balanceDueMXN)}</b></p>
+        <form onsubmit="saveSalePayment(event, '${s.id}')" class="space-y-3 text-xs">
+          <input type="number" step="0.01" min="0.01" max="${s.balanceDueMXN}" id="ab-amt" required value="${s.balanceDueMXN}" class="w-full px-3 py-2.5 rounded-xl border border-arena bg-crema font-bold" />
+          <select id="ab-method" class="w-full px-3 py-2.5 rounded-xl border border-arena bg-crema font-bold">${PAY_METHODS.map(m => `<option value="${m}">${m}</option>`).join('')}</select>
+          <input type="text" id="ab-note" placeholder="Nota opcional (ej. abono quincena)" class="w-full px-3 py-2.5 rounded-xl border border-arena bg-crema" />
+          <div class="flex gap-2"><button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-cremaSuave font-bold cursor-pointer">Cancelar</button><button type="submit" class="flex-1 py-2.5 rounded-xl bg-bosque text-white font-bold cursor-pointer">Registrar Abono</button></div>
+        </form>
+      `);
+    };
+
+    window.saveSalePayment = (e, saleId) => {
+      e.preventDefault();
+      const s = state.sales.find(x => x.id === saleId);
+      if (!s) return;
+      const amt = Math.min(Number(s.balanceDueMXN || 0), Math.max(0, parseFloat(document.getElementById('ab-amt').value) || 0));
+      const method = document.getElementById('ab-method').value;
+      const note = document.getElementById('ab-note').value.trim();
+      if (amt <= 0) return;
+      s.paidMXN = Number((Number(s.paidMXN || 0) + amt).toFixed(2));
+      s.balanceDueMXN = Math.max(0, Number((Number(s.balanceDueMXN || 0) - amt).toFixed(2)));
+      s.paymentStatus = s.balanceDueMXN <= 0.01 ? 'PAID' : 'PARTIAL';
+      if (!Array.isArray(s.paymentHistory)) s.paymentHistory = [];
+      s.paymentHistory.push({ date: todayStr(), time: nowTime(), amountMXN: amt, method, by: currentUser.name, note: note || 'Abono' });
+      logActivity('payment_received', `Abono ${fmtMXN(amt)} a ${s.id} (${method})`);
+      saveState(); syncWithGoogle(true); closeModal(); showToast(`Abono ${fmtMXN(amt)} registrado`); render();
+    };
+
+    window.deleteSaleWithPin = (saleId) => {
+      openModal(`
+        <h3 class="font-editorial text-2xl font-bold text-vino mb-2">Eliminar Venta ${esc(saleId)}</h3>
+        <p class="text-xs text-tintaSuave mb-3">Requiere PIN de Manager, Dueño o Admin. Quedará registrado en Bitácora.</p>
+        <form onsubmit="confirmDeleteSale(event, '${saleId}')" class="space-y-3 text-xs">
+          <input type="password" id="del-sale-pin" required placeholder="PIN de autorización" class="w-full px-3 py-2.5 rounded-xl border border-arena bg-crema font-bold" />
+          <div class="flex gap-2"><button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-cremaSuave font-bold cursor-pointer">Cancelar</button><button type="submit" class="flex-1 py-2.5 rounded-xl bg-vino text-white font-bold cursor-pointer">Eliminar</button></div>
+        </form>
+      `);
+    };
+
+    window.confirmDeleteSale = (e, saleId) => {
+      e.preventDefault();
+      const pin = document.getElementById('del-sale-pin').value.trim();
+      const ok = state.employees.some(x => x.active && getEmpMaxLevel(x) >= 3 && x.pin === pin);
+      if (!ok) return showToast('PIN inválido o sin permiso (Nivel 3+)', 'error');
+      const idx = state.sales.findIndex(x => x.id === saleId);
+      if (idx >= 0) {
+        const rem = state.sales.splice(idx, 1)[0];
+        logActivity('sale_deleted', `Eliminada ${rem.id} · ${rem.clientName} · ${fmtMXN(rem.totalMXN)}`);
+        saveState(); syncWithGoogle(true);
+      }
+      closeModal(); showToast(`Venta ${saleId} eliminada`, 'warn'); render();
+    };
+
+    // === PROVEEDORES & COMPRAS ===
+    window.saveSupplier = (e) => {
+      e.preventDefault();
+      const name = document.getElementById('sup-name').value.trim();
+      if (!name) return;
+      if (!Array.isArray(state.suppliers)) state.suppliers = [];
+      state.suppliers.unshift({
+        id: 'SUP-' + Date.now(), name,
+        phone: (document.getElementById('sup-phone')?.value || '').trim(),
+        email: (document.getElementById('sup-email')?.value || '').trim(),
+        category: (document.getElementById('sup-cat')?.value || 'Insumos').trim(),
+        notes: (document.getElementById('sup-notes')?.value || '').trim()
+      });
+      logActivity('supplier_added', name);
+      saveState(); syncWithGoogle(true); showToast(`Proveedor ${name} agregado`); render();
+    };
+
+    window.savePurchase = (e) => {
+      e.preventDefault();
+      const supId = document.getElementById('pur-sup').value;
+      const sup = (state.suppliers || []).find(x => x.id === supId);
+      const prodId = document.getElementById('pur-prod').value;
+      const prod = state.services.find(x => x.id === prodId);
+      const qty = Math.max(1, parseInt(document.getElementById('pur-qty').value || '1', 10));
+      const unitCost = Math.max(0, parseFloat(document.getElementById('pur-cost').value || '0'));
+      const total = Number((qty * unitCost).toFixed(2));
+      const paid = Math.max(0, Math.min(total, parseFloat(document.getElementById('pur-paid').value || String(total))));
+      if (!prod) return showToast('Selecciona un producto/insumo', 'warn');
+      if (!Array.isArray(state.purchases)) state.purchases = [];
+      state.purchases.unshift({
+        id: 'COM-' + Date.now().toString().slice(-5), date: todayStr(), branchId: state.activeBranchId || 'br-1',
+        supplierId: supId, supplierName: sup?.name || 'Proveedor General',
+        totalMXN: total, paidMXN: paid, balanceDueMXN: Math.max(0, Number((total - paid).toFixed(2))),
+        status: total - paid <= 0.01 ? 'PAID' : 'PARTIAL',
+        items: [{ serviceId: prod.id, name: prod.name, qty, unitCostMXN: unitCost }]
+      });
+      if (state.inventory[prod.id]?.type === 'product_stock') {
+        state.inventory[prod.id].stock = Number(state.inventory[prod.id].stock || 0) + qty;
+      }
+      logActivity('purchase_created', `+${qty}x ${prod.name} (${fmtMXN(total)})`);
+      saveState(); syncWithGoogle(true); showToast(`Compra registrada · +${qty} en inventario`); render();
+    };
+
+    // === IMPORTACIÓN MASIVA CSV ===
+    window.handleCsvImport = (type, inputEl) => {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || '').replace(/^\uFEFF/, '');
+        const rows = text.split(/\r?\n/).map(r => r.trim()).filter(Boolean);
+        if (rows.length < 2) return showToast('El CSV debe tener encabezados y al menos 1 fila', 'warn');
+        const splitCsv = line => line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x => x.trim().replace(/^"|"$/g, ''));
+        const headers = splitCsv(rows[0]).map(h => h.toLowerCase());
+        let added = 0;
+        for (let i = 1; i < rows.length; i++) {
+          const cols = splitCsv(rows[i]);
+          const get = keys => {
+            for (const k of keys) {
+              const idx = headers.findIndex(h => h.includes(k));
+              if (idx >= 0 && cols[idx] !== undefined) return cols[idx];
+            }
+            return '';
+          };
+          if (type === 'clients') {
+            const name = get(['nombre', 'name']);
+            const phone = get(['telefono', 'tel', 'phone', 'whatsapp']);
+            if (!name) continue;
+            const pNorm = phone.replace(/\D+/g, '');
+            if (state.clients.some(c => (pNorm && String(c.phone||'').replace(/\D+/g,'') === pNorm) || c.name.toLowerCase() === name.toLowerCase())) continue;
+            state.clients.push({ id: 'cli-csv-' + Date.now() + '-' + i, name, phone, email: get(['correo', 'email']), stamps: 0, totalVisits: 0, notes: get(['notas', 'notes']) || 'Importado CSV' });
+            added++;
+          } else {
+            const name = get(['nombre', 'name', 'producto', 'servicio']);
+            const price = parseFloat(get(['precio', 'price'])) || 0;
+            if (!name || price <= 0) continue;
+            if (state.services.some(s => s.name.toLowerCase() === name.toLowerCase())) continue;
+            const brand = get(['marca', 'brand']) || 'Seytú';
+            const id = 'csv-' + Date.now().toString().slice(-5) + '-' + i;
+            state.services.push({ id, brand, category: get(['categoria', 'category']) || 'Importado', name, priceMXN: price, costMXN: parseFloat(get(['costo', 'cost'])) || 0, active: true });
+            state.inventory[id] = brand === 'Meraki' ? { type: 'service_counter', performedCount: 0 } : { type: 'product_stock', stock: parseInt(get(['stock', 'existencia']) || '0', 10), minStock: 4 };
+            added++;
+          }
+        }
+        logActivity('csv_import', `${type}: +${added} nuevos registros`);
+        saveState(); syncWithGoogle(true);
+        showToast(`CSV importado: +${added} nuevos ${type === 'clients' ? 'clientas' : 'productos/servicios'} (sin duplicados)`);
+        render();
+      };
+      reader.readAsText(file, 'utf-8');
+    };
+
+    // === VISTA: VENTAS, ABONOS, ESTADO DE CUENTA, PROVEEDORES/COMPRAS, CSV Y BITÁCORA ===
+    function viewVentasCompras() {
+      const tabs = [
+        { id:'historial', lbl:'🧾 Ventas & Abonos' },
+        { id:'ledger', lbl:'📒 Estado de Cuenta' },
+        { id:'compras', lbl:'📦 Proveedores & Compras' },
+        { id:'csv', lbl:'⬆️ Importar CSV' },
+        { id:'alumnos', lbl:'🎓 Alumnos' },
+        { id:'bitacora', lbl:'🕒 Bitácora' }
+      ];
+      let body = '';
+      if (salesSubTab === 'historial') {
+        const q = salesSearch.trim().toLowerCase();
+        const filtered = (state.sales || []).filter(s => {
+          const st = s.paymentStatus || (Number(s.balanceDueMXN||0) > 0.01 ? 'PARTIAL' : 'PAID');
+          if (salesFilterStatus !== 'ALL' && st !== salesFilterStatus) return false;
+          if (!q) return true;
+          return (s.id||'').toLowerCase().includes(q) || (s.clientName||'').toLowerCase().includes(q) || (s.clientPhone||'').toLowerCase().includes(q);
+        });
+        body = `
+          <div class="flex flex-wrap gap-2 items-center mb-3">
+            <input id="sales-search-inp" type="text" value="${esc(salesSearch)}" oninput="setSalesSearch(this.value)" placeholder="Buscar folio, clienta o tel..." class="px-3 py-2 rounded-xl border border-arena bg-white text-xs flex-1 min-w-[200px]" />
+            <select onchange="setSalesFilterStatus(this.value)" class="px-3 py-2 rounded-xl border border-arena bg-white text-xs font-bold">
+              <option value="ALL" ${salesFilterStatus==='ALL'?'selected':''}>Todas</option>
+              <option value="PAID" ${salesFilterStatus==='PAID'?'selected':''}>Pagadas</option>
+              <option value="PARTIAL" ${salesFilterStatus==='PARTIAL'?'selected':''}>Pago parcial</option>
+              <option value="PENDING" ${salesFilterStatus==='PENDING'?'selected':''}>Pendientes</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto bg-white rounded-2xl border border-arena">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-crema text-tintaSuave"><tr><th class="p-2.5">Folio</th><th class="p-2.5">Fecha</th><th class="p-2.5">Clienta</th><th class="p-2.5 text-right">Total</th><th class="p-2.5 text-right">Pagado</th><th class="p-2.5 text-right">Saldo</th><th class="p-2.5">Estado</th><th class="p-2.5">Acciones</th></tr></thead>
+              <tbody>
+                ${!filtered.length ? '<tr><td colspan="8" class="p-6 text-center text-tintaSuave">Sin ventas que coincidan</td></tr>' : filtered.map(s => {
+                  const tot = Number(s.totalMXN||0)+Number(s.tipMXN||0);
+                  const paid = s.paidMXN !== undefined ? Number(s.paidMXN) : tot;
+                  const bal = s.balanceDueMXN !== undefined ? Number(s.balanceDueMXN) : Math.max(0, tot - paid);
+                  const st = s.paymentStatus || (bal > 0.01 ? 'PARTIAL' : 'PAID');
+                  const badge = st==='PAID'?'bg-emerald-100 text-emerald-900':st==='PARTIAL'?'bg-amber-100 text-amber-900':'bg-rose-100 text-rose-900';
+                  return `<tr class="border-t border-arena/60 hover:bg-crema/40">
+                    <td class="p-2.5 font-mono font-bold">${esc(s.id)}</td>
+                    <td class="p-2.5">${esc(s.date)} <span class="text-tintaSuave">${esc(s.time||'')}</span></td>
+                    <td class="p-2.5 font-bold">${esc(s.clientName)}</td>
+                    <td class="p-2.5 text-right font-bold">${fmtMXN(tot)}</td>
+                    <td class="p-2.5 text-right text-bosqueOscuro">${fmtMXN(paid)}</td>
+                    <td class="p-2.5 text-right ${bal>0.01?'text-vino font-extrabold':'text-tintaSuave'}">${fmtMXN(bal)}</td>
+                    <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge}">${st==='PAID'?'PAGADA':st==='PARTIAL'?'PARCIAL':'PENDIENTE'}</span></td>
+                    <td class="p-2.5 whitespace-nowrap space-x-1">
+                      <button type="button" onclick="openReceiptModal('${s.id}')" title="Recibo" class="px-2 py-1 rounded bg-crema border border-arena cursor-pointer">🖨️</button>
+                      <button type="button" onclick="duplicateSaleToPos('${s.id}')" title="Duplicar en Caja" class="px-2 py-1 rounded bg-crema border border-arena cursor-pointer">📋</button>
+                      ${bal>0.01?`<button type="button" onclick="openReceivePaymentModal('${s.id}')" title="Recibir abono" class="px-2 py-1 rounded bg-bosque text-white font-bold cursor-pointer">💵 Abono</button>`:''}
+                      <button type="button" onclick="deleteSaleWithPin('${s.id}')" title="Eliminar (PIN)" class="px-2 py-1 rounded bg-rose-50 text-vino border border-rose-200 cursor-pointer">🗑️</button>
+                    </td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      } else if (salesSubTab === 'ledger') {
+        const byCli = {};
+        (state.sales || []).forEach(s => {
+          const k = (s.clientName || 'Clienta General').trim();
+          if (!byCli[k]) byCli[k] = { name: k, phone: s.clientPhone || '', billed: 0, paid: 0, bal: 0, count: 0 };
+          const tot = Number(s.totalMXN||0)+Number(s.tipMXN||0);
+          const paid = s.paidMXN !== undefined ? Number(s.paidMXN) : tot;
+          const bal = s.balanceDueMXN !== undefined ? Number(s.balanceDueMXN) : Math.max(0, tot-paid);
+          byCli[k].billed += tot; byCli[k].paid += paid; byCli[k].bal += bal; byCli[k].count++;
+        });
+        const rows = Object.values(byCli).sort((a,b) => b.bal - a.bal);
+        body = `<div class="bg-white rounded-2xl border border-arena overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-crema text-tintaSuave"><tr><th class="p-2.5">Clienta</th><th class="p-2.5">Teléfono</th><th class="p-2.5 text-right">Ventas</th><th class="p-2.5 text-right">Facturado</th><th class="p-2.5 text-right">Pagado</th><th class="p-2.5 text-right">Saldo Pendiente</th></tr></thead>
+            <tbody>${!rows.length?'<tr><td colspan="6" class="p-6 text-center text-tintaSuave">Sin movimientos aún</td></tr>':rows.map(r=>`<tr class="border-t border-arena/60"><td class="p-2.5 font-bold">${esc(r.name)}</td><td class="p-2.5">${esc(r.phone)}</td><td class="p-2.5 text-right">${r.count}</td><td class="p-2.5 text-right">${fmtMXN(r.billed)}</td><td class="p-2.5 text-right text-bosqueOscuro">${fmtMXN(r.paid)}</td><td class="p-2.5 text-right ${r.bal>0.01?'text-vino font-extrabold':'text-tintaSuave'}">${fmtMXN(r.bal)}</td></tr>`).join('')}</tbody>
+          </table></div>`;
+      } else if (salesSubTab === 'compras') {
+        const prods = state.services.filter(x => state.inventory[x.id]?.type === 'product_stock');
+        body = `
+          <div class="grid md:grid-cols-2 gap-4">
+            <form onsubmit="saveSupplier(event)" class="bg-white p-4 rounded-2xl border border-arena space-y-2.5 text-xs">
+              <h4 class="font-bold text-sm">Nuevo Proveedor</h4>
+              <input id="sup-name" required placeholder="Nombre / Empresa" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema" />
+              <div class="grid grid-cols-2 gap-2"><input id="sup-phone" placeholder="Teléfono" class="px-3 py-2 rounded-xl border border-arena bg-crema" /><input id="sup-cat" placeholder="Categoría (Omnilife, Insumos)" class="px-3 py-2 rounded-xl border border-arena bg-crema" /></div>
+              <input id="sup-email" placeholder="Correo" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema" />
+              <input id="sup-notes" placeholder="Notas" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema" />
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-tinta text-white font-bold cursor-pointer">Guardar Proveedor</button>
+            </form>
+            <form onsubmit="savePurchase(event)" class="bg-white p-4 rounded-2xl border border-arena space-y-2.5 text-xs">
+              <h4 class="font-bold text-sm">Registrar Compra (suma inventario)</h4>
+              <select id="pur-sup" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema"><option value="">Proveedor General</option>${(state.suppliers||[]).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>
+              <select id="pur-prod" required class="w-full px-3 py-2 rounded-xl border border-arena bg-crema">${prods.map(p=>`<option value="${p.id}">${esc(p.brand)} · ${esc(p.name)}</option>`).join('')}</select>
+              <div class="grid grid-cols-3 gap-2">
+                <input id="pur-qty" type="number" min="1" value="1" required placeholder="Cant." class="px-3 py-2 rounded-xl border border-arena bg-crema font-bold" />
+                <input id="pur-cost" type="number" step="0.01" min="0" required placeholder="Costo u." class="px-3 py-2 rounded-xl border border-arena bg-crema font-bold" />
+                <input id="pur-paid" type="number" step="0.01" min="0" placeholder="Pagado hoy" class="px-3 py-2 rounded-xl border border-arena bg-crema" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-bosque text-white font-bold cursor-pointer">Registrar Compra + Sumar Stock</button>
+            </form>
+          </div>
+          <div class="mt-4 bg-white rounded-2xl border border-arena overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-crema text-tintaSuave"><tr><th class="p-2.5">Folio</th><th class="p-2.5">Fecha</th><th class="p-2.5">Proveedor</th><th class="p-2.5">Producto</th><th class="p-2.5 text-right">Total</th><th class="p-2.5 text-right">Saldo</th></tr></thead>
+              <tbody>${!(state.purchases||[]).length?'<tr><td colspan="6" class="p-5 text-center text-tintaSuave">Sin compras registradas</td></tr>':(state.purchases||[]).map(c=>`<tr class="border-t border-arena/60"><td class="p-2.5 font-mono font-bold">${esc(c.id)}</td><td class="p-2.5">${esc(c.date)}</td><td class="p-2.5">${esc(c.supplierName)}</td><td class="p-2.5">${(c.items||[]).map(i=>`${i.qty}x ${esc(i.name)}`).join(', ')}</td><td class="p-2.5 text-right font-bold">${fmtMXN(c.totalMXN)}</td><td class="p-2.5 text-right ${c.balanceDueMXN>0?'text-vino font-bold':'text-tintaSuave'}">${fmtMXN(c.balanceDueMXN)}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>`;
+      } else if (salesSubTab === 'csv') {
+        body = `
+          <div class="grid md:grid-cols-2 gap-4 text-xs">
+            <div class="bg-white p-5 rounded-2xl border border-arena space-y-3">
+              <h4 class="font-bold text-sm">Importar Productos / Servicios (.csv)</h4>
+              <p class="text-tintaSuave">Columnas sugeridas: <code>nombre, precio, marca, categoria, costo, stock</code>. Evita duplicados por nombre.</p>
+              <input type="file" accept=".csv" onchange="handleCsvImport('products', this)" class="block w-full text-xs" />
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-arena space-y-3">
+              <h4 class="font-bold text-sm">Importar Clientas (.csv)</h4>
+              <p class="text-tintaSuave">Columnas sugeridas: <code>nombre, telefono, correo, notas</code>. Evita duplicados por teléfono o nombre.</p>
+              <input type="file" accept=".csv" onchange="handleCsvImport('clients', this)" class="block w-full text-xs" />
+            </div>
+          </div>`;
+      } else if (salesSubTab === 'alumnos') {
+        const rows = state.courseEnrollments || [];
+        body = `
+          <div class="bg-white rounded-2xl border border-arena overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-crema text-tintaSuave">
+                <tr><th class="p-2.5">Estudiante</th><th class="p-2.5">Teléfono</th><th class="p-2.5">Curso</th><th class="p-2.5 text-right">Costo</th><th class="p-2.5 text-right">Pagado</th><th class="p-2.5 text-right">Saldo</th><th class="p-2.5">Estado</th><th class="p-2.5">Acción</th></tr>
+              </thead>
+              <tbody>
+                ${!rows.length ? '<tr><td colspan="8" class="p-6 text-center text-tintaSuave">Aún no hay estudiantes inscritos. Las inscripciones desde index.html aparecerán aquí automáticamente.</td></tr>' : rows.map(en => {
+                  const price = Number(en.priceMXN || 0);
+                  const paid = Number(en.paidMXN || 0);
+                  const bal = Math.max(0, Number((price - paid).toFixed(2)));
+                  const st = en.paymentStatus || (price > 0 && bal <= 0.01 ? 'PAID' : paid > 0 ? 'PARTIAL' : 'PENDING');
+                  const badge = st === 'PAID' ? 'bg-emerald-100 text-emerald-900' : st === 'PARTIAL' ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-900';
+                  return `<tr class="border-t border-arena/60 hover:bg-crema/40">
+                    <td class="p-2.5 font-bold">${esc(en.studentName || en.name || 'Alumna')}<span class="block text-[10px] font-mono text-tintaSuave">${esc(en.id)}</span></td>
+                    <td class="p-2.5">${esc(en.studentPhone || en.phone || '')}</td>
+                    <td class="p-2.5">${esc(en.courseTitle || en.courseId || '')}</td>
+                    <td class="p-2.5 text-right">${price > 0 ? fmtMXN(price) : '<span class="text-tintaSuave">En caja</span>'}</td>
+                    <td class="p-2.5 text-right text-bosqueOscuro font-bold">${fmtMXN(paid)}</td>
+                    <td class="p-2.5 text-right ${bal>0.01?'text-vino font-extrabold':'text-tintaSuave'}">${price > 0 ? fmtMXN(bal) : '—'}</td>
+                    <td class="p-2.5">${en.paused?'<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">PAUSADO</span>':`<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge}">${st==='PAID'?'PAGADO':st==='PARTIAL'?'ANTICIPO':'SIN PAGAR'}</span>`}</td>
+                    <td class="p-2.5 whitespace-nowrap space-x-1">
+                      <button type="button" onclick="openCoursePaymentModal('${en.id}')" class="px-2 py-1 rounded bg-bosque text-white font-bold cursor-pointer">💵 Pago</button>
+                      <button type="button" onclick="toggleStudentPause('${en.id}')" class="px-2 py-1 rounded border border-arena bg-crema font-bold cursor-pointer">${en.paused?'▶️ Activar':'⏸️ Pausar'}</button>
+                      <button type="button" onclick="removeStudentEnrollment('${en.id}')" class="px-2 py-1 rounded bg-rose-50 text-vino border border-rose-200 font-bold cursor-pointer">🗑️</button>
+                    </td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      } else {
+        body = `<div class="bg-white rounded-2xl border border-arena overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-crema text-tintaSuave"><tr><th class="p-2.5">Fecha/Hora</th><th class="p-2.5">Usuario</th><th class="p-2.5">Acción</th><th class="p-2.5">Detalle</th></tr></thead>
+            <tbody>${!(state.activityLog||[]).length?'<tr><td colspan="4" class="p-6 text-center text-tintaSuave">Sin registros en bitácora aún</td></tr>':(state.activityLog||[]).slice(0,120).map(l=>`<tr class="border-t border-arena/60"><td class="p-2.5 whitespace-nowrap font-mono">${esc(l.date)} ${esc(l.time)}</td><td class="p-2.5 font-bold">${esc(l.user)}</td><td class="p-2.5"><span class="px-2 py-0.5 rounded bg-crema font-mono text-[10px]">${esc(l.action)}</span></td><td class="p-2.5">${esc(l.detail)}</td></tr>`).join('')}</tbody>
+          </table></div>`;
+      }
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><h2 class="font-editorial text-3xl font-bold text-tinta">Ventas, Abonos &amp; Compras</h2><p class="text-xs text-tintaSuave">Historial completo, recibos, estado de cuenta, proveedores, CSV y bitácora.</p></div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${tabs.map(t => `<button type="button" onclick="setSalesSubTab('${t.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${salesSubTab===t.id?'bg-tinta text-white':'bg-white border border-arena text-tinta'}">${t.lbl}</button>`).join('')}
+          </div>
+          ${body}
+        </div>`;
+    }
+
+    // Inyección limpia del panel CoDi (pey) en viewSistema
+
+    // === PÍXELES DE RASTREO (ADMIN -> INDEX) Y PAGOS DE CURSOS PRESENCIALES ===
+    function mergeWebCourseEnrollments(list) {
+      if (!Array.isArray(list) || !list.length) return 0;
+      if (!Array.isArray(state.courseEnrollments)) state.courseEnrollments = [];
+      let added = 0;
+      list.forEach(en => {
+        if (!en?.id || state.courseEnrollments.some(x => x.id === en.id)) return;
+        const price = Number(en.priceMXN || 0);
+        state.courseEnrollments.unshift({
+          id: en.id,
+          courseId: en.courseId || '',
+          courseTitle: en.courseTitle || 'Curso Presencial',
+          studentName: en.studentName || 'Alumna Web',
+          studentPhone: en.studentPhone || '',
+          studentEmail: en.studentEmail || '',
+          notes: en.notes || 'Apartado desde index.html',
+          priceMXN: price,
+          paidMXN: 0,
+          balanceDueMXN: price,
+          paymentStatus: 'PENDING',
+          paymentHistory: [],
+          date: (en.creado_en || todayStr()).slice(0, 10),
+          source: 'WEB_INDEX'
+        });
+        logActivity('course_enroll_web', `${en.studentName} · ${en.courseTitle}`);
+        added++;
+      });
+      if (added > 0) {
+        saveState(state, true);
+        if (typeof showToast === 'function') showToast(`🎓 ${added} nueva(s) alumna(s) apartaron curso en la web`, 'info');
+      }
+      return added;
+    }
+
+    window.saveTrackingPixels = (e) => {
+      e.preventDefault();
+      state.config.trackingPixels = {
+        metaPixelId: (document.getElementById('px-meta')?.value || '').trim(),
+        tiktokPixelId: (document.getElementById('px-tiktok')?.value || '').trim(),
+        linkedinPartnerId: (document.getElementById('px-linkedin')?.value || '').trim(),
+        pinterestTagId: (document.getElementById('px-pinterest')?.value || '').trim(),
+        xPixelId: (document.getElementById('px-x')?.value || '').trim(),
+        ga4Id: (document.getElementById('px-ga4')?.value || '').trim(),
+        googleAdsId: (document.getElementById('px-gads')?.value || '').trim(),
+        gtmId: (document.getElementById('px-gtm')?.value || '').trim(),
+        bingUetId: (document.getElementById('px-bing')?.value || '').trim(),
+        taboolaId: (document.getElementById('px-taboola')?.value || '').trim(),
+        outbrainId: (document.getElementById('px-outbrain')?.value || '').trim(),
+        customPixelUrl: (document.getElementById('px-custom')?.value || '').trim()
+      };
+      logActivity('pixels_updated', 'Píxeles de rastreo actualizados');
+      saveState(); syncWithGoogle(true); showToast('Píxeles guardados y publicados en index.html'); render();
+    };
+
+    window._trackingPixelsCard = () => {
+      const px = state.config.trackingPixels || {};
+      const inp = (id, lbl, val, ph) => `<div><label class="block text-[10px] font-bold mb-1">${lbl}</label><input type="text" id="${id}" value="${esc(val||'')}" placeholder="${ph}" class="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white font-mono text-[11px]" /></div>`;
+      return `
+      <form onsubmit="saveTrackingPixels(event)" class="bg-amber-50/60 border border-amber-200 rounded-2xl p-4 space-y-4 text-xs mt-4">
+        <div><b class="text-sm text-tinta block">📊 Píxeles de Rastreo &amp; Anuncios (index.html)</b><span class="text-[11px] text-tintaSuave">Pega solo los IDs que uses — se inyectan automáticamente en index.html sin editar código.</span></div>
+
+        <div class="space-y-2">
+          <p class="text-[11px] font-extrabold text-vino uppercase tracking-wide">1. Redes Sociales</p>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            ${inp('px-meta', 'Meta Pixel (Facebook / Instagram)', px.metaPixelId, '123456789012345')}
+            ${inp('px-tiktok', 'TikTok Pixel ID', px.tiktokPixelId, 'CXXXXXXXXXXXXXXXXX')}
+            ${inp('px-linkedin', 'LinkedIn Insight Tag (Partner ID)', px.linkedinPartnerId, '1234567')}
+            ${inp('px-pinterest', 'Pinterest Tag ID', px.pinterestTagId, '2612345678901')}
+            ${inp('px-x', 'X (Twitter) Pixel ID', px.xPixelId, 'o1234')}
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <p class="text-[11px] font-extrabold text-vino uppercase tracking-wide">2. Buscadores y Publicidad Nativa</p>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            ${inp('px-ga4', 'Google Analytics 4 (GA4)', px.ga4Id, 'G-XXXXXXXXXX')}
+            ${inp('px-gads', 'Google Ads Tag (gtag.js)', px.googleAdsId, 'AW-XXXXXXXXX')}
+            ${inp('px-gtm', 'Google Tag Manager (GTM)', px.gtmId, 'GTM-XXXXXXX')}
+            ${inp('px-bing', 'Microsoft Ads / Bing UET ID', px.bingUetId, '12345678')}
+            ${inp('px-taboola', 'Taboola Pixel ID', px.taboolaId, '1234567')}
+            ${inp('px-outbrain', 'Outbrain Pixel ID', px.outbrainId, '00abcdef...')}
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <p class="text-[11px] font-extrabold text-vino uppercase tracking-wide">3. Redes CPA y Tráfico Alternativo</p>
+          ${inp('px-custom', 'URL de píxel / script (Adsterra, PropellerAds, ExoClick, CPALead, MyLead, AdWork Media)', px.customPixelUrl, 'https://...')}
+        </div>
+
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-tinta hover:bg-vino text-white font-bold cursor-pointer">Guardar Píxeles y Publicar</button>
+      </form>`;
+    };
+
+    window.openCoursePaymentModal = (enrId) => {
+      const en = (state.courseEnrollments || []).find(x => x.id === enrId);
+      if (!en) return;
+      const price = Number(en.priceMXN || 0);
+      const paid = Number(en.paidMXN || 0);
+      const bal = Math.max(0, Number((price - paid).toFixed(2)));
+      const hist = (en.paymentHistory || []).map(h => `<div class="flex justify-between text-[10px] py-0.5 border-b border-arena/50"><span>${esc(h.date)} · ${esc(h.method)}</span><b>${fmtMXN(h.amountMXN)}</b></div>`).join('');
+      openModal(`
+        <h3 class="font-editorial text-2xl font-bold mb-1">Pago / Abono de Curso</h3>
+        <p class="text-xs text-tintaSuave mb-3"><b>${esc(en.studentName || en.name)}</b> · ${esc(en.courseTitle || '')}</p>
+        <div class="p-3 rounded-xl bg-crema border border-arena text-xs mb-3 space-y-1">
+          <div class="flex justify-between"><span>Costo curso:</span><b>${price > 0 ? fmtMXN(price) : 'Por definir'}</b></div>
+          <div class="flex justify-between text-bosqueOscuro"><span>Pagado acumulado:</span><b>${fmtMXN(paid)}</b></div>
+          ${price > 0 ? `<div class="flex justify-between text-vino font-extrabold"><span>Saldo pendiente:</span><span>${fmtMXN(bal)}</span></div>` : ''}
+          ${hist ? `<div class="pt-1.5 mt-1 border-t border-arena">${hist}</div>` : ''}
+        </div>
+        <form onsubmit="saveCoursePayment(event,'${en.id}')" class="space-y-3 text-xs">
+          ${price <= 0 ? `<div><label class="block text-[10px] font-bold mb-1">Definir costo total del curso (MXN)</label><input type="number" step="0.01" min="0" id="cp-total" placeholder="Ej. 1500" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-bold" /></div>` : ''}
+          <div><label class="block text-[10px] font-bold mb-1">Monto recibido hoy (MXN)</label><input type="number" step="0.01" min="0.01" id="cp-amt" required value="${bal > 0 ? bal : ''}" placeholder="Ej. 500" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-bold" /></div>
+          <select id="cp-method" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-bold">${PAY_METHODS.map(m=>`<option value="${m}">${m}</option>`).join('')}</select>
+          <input type="text" id="cp-note" placeholder="Nota (ej. Anticipo / Liquidación)" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema" />
+          <div class="flex gap-2"><button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-cremaSuave font-bold cursor-pointer">Cancelar</button><button type="submit" class="flex-1 py-2.5 rounded-xl bg-bosque text-white font-bold cursor-pointer">Registrar Pago</button></div>
+        </form>
+      `);
+    };
+
+    window.toggleStudentPause = (enrId) => {
+      const en = (state.courseEnrollments || []).find(x => x.id === enrId);
+      if (!en) return;
+      en.paused = !en.paused;
+      logActivity('student_status', `${en.studentName || en.name} → ${en.paused ? 'PAUSADO' : 'ACTIVO'}`);
+      saveState(); syncWithGoogle(true); showToast(en.paused ? 'Alumno pausado' : 'Alumno reactivado', 'info'); render();
+    };
+    window.removeStudentEnrollment = (enrId) => {
+      const en = (state.courseEnrollments || []).find(x => x.id === enrId);
+      if (!en) return;
+      if (!confirm(`¿Quitar a ${en.studentName || en.name} del curso ${en.courseTitle || ''}?`)) return;
+      state.courseEnrollments = (state.courseEnrollments || []).filter(x => x.id !== enrId);
+      logActivity('student_removed', `${en.studentName || en.name} · ${en.courseTitle || ''}`);
+      saveState(); syncWithGoogle(true); showToast('Alumno quitado del curso', 'warn'); render();
+    };
+    window.saveCoursePayment = (e, enrId) => {
+      e.preventDefault();
+      const en = (state.courseEnrollments || []).find(x => x.id === enrId);
+      if (!en) return;
+      const totInp = document.getElementById('cp-total');
+      if (totInp && Number(totInp.value) > 0) en.priceMXN = Number(totInp.value);
+      const amt = Math.max(0, parseFloat(document.getElementById('cp-amt').value) || 0);
+      const method = document.getElementById('cp-method').value;
+      const note = document.getElementById('cp-note').value.trim();
+      if (amt <= 0) return;
+      en.paidMXN = Number((Number(en.paidMXN || 0) + amt).toFixed(2));
+      en.balanceDueMXN = en.priceMXN > 0 ? Math.max(0, Number((en.priceMXN - en.paidMXN).toFixed(2))) : 0;
+      en.paymentStatus = (en.priceMXN > 0 && en.balanceDueMXN <= 0.01) ? 'PAID' : 'PARTIAL';
+      if (!Array.isArray(en.paymentHistory)) en.paymentHistory = [];
+      en.paymentHistory.push({ date: todayStr(), time: nowTime(), amountMXN: amt, method, by: currentUser.name, note: note || 'Abono curso' });
+      logActivity('course_payment', `${en.studentName || en.name} · +${fmtMXN(amt)} (${method})`);
+      saveState(); syncWithGoogle(true); closeModal(); showToast(`Pago ${fmtMXN(amt)} registrado en curso`); render();
+    };
+
+    window._codiConfigCard = () => `
+      <form onsubmit="saveCodiConfig(event)" class="bg-indigo-50/60 border border-indigo-200 rounded-2xl p-4 space-y-3 text-xs mt-4">
+        <div class="flex items-center justify-between gap-2">
+          <div><b class="text-sm text-indigo-950 block">📲 Pagos CoDi con pey (docs.pey.mx)</b><span class="text-[11px] text-indigo-900/75">Pega solo la URL de tu Worker Cloudflare (nunca pongas tu API Key en HTML).</span></div>
+          <label class="flex items-center gap-1.5 font-bold text-indigo-950 cursor-pointer"><input type="checkbox" id="cfg-codi-enabled" ${state.config.codiEnabled?'checked':''} /> Activo</label>
+        </div>
+        <div class="grid sm:grid-cols-3 gap-2">
+          <div class="sm:col-span-2"><label class="block text-[10px] font-bold mb-1">URL del Proxy Worker (pey)</label><input type="url" id="cfg-codi-proxy" value="${esc(state.config.codiProxyUrl||'')}" placeholder="https://tu-worker.workers.dev" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white font-mono text-[11px]" /></div>
+          <div><label class="block text-[10px] font-bold mb-1">Anticipo web (%) · 0 = Total</label><input type="number" id="cfg-codi-pct" min="0" max="100" value="${Number(state.config.codiDepositPct||0)}" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white font-bold" /></div>
+        </div>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold cursor-pointer">Guardar CoDi (pey) y Publicar</button>
+      </form>`;
 
     // === NUEVOS HELPERS: Compartir, Propinas 3 modos, Adelantos, Cursos, Cuenta Agencia ===
     window.shareMerakiApt = async () => {
@@ -3875,6 +4869,10 @@ Redes: @merakistudiojrz`;
             <div><label class="block text-[10px] font-bold mb-1">Días vigencia</label><input type="number" min="0" max="365" id="ep-days" value="${p.durationDays||0}" class="w-full px-2.5 py-2 rounded-xl border border-arena bg-crema font-bold" /></div>
             <div><label class="block text-[10px] font-bold mb-1">Etiqueta</label><input type="text" id="ep-g" value="${esc(p.tag||'')}" class="w-full px-2.5 py-2 rounded-xl border border-arena bg-crema" /></div>
           </div>
+          <select id="ep-action" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-bold">
+            <option value="agendar" ${(p.actionType||'agendar')==='agendar'?'selected':''}>📅 Agendar (para servicios)</option>
+            <option value="comprar" ${p.actionType==='comprar'?'selected':''}>🛒 Comprar (para productos / promos)</option>
+          </select>
           <input type="url" id="ep-img" value="${esc(p.imageUrl||'')}" placeholder="URL imagen" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema" />
           <textarea id="ep-d" rows="2" placeholder="Descripción..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema">${esc(p.description||'')}</textarea>
           <div class="flex gap-2">
@@ -3891,6 +4889,7 @@ Redes: @merakistudiojrz`;
       p.title = (document.getElementById('ep-t')?.value || '').trim() || p.title;
       p.price = parseFloat(document.getElementById('ep-p')?.value) || 0;
       p.tag = (document.getElementById('ep-g')?.value || '').trim();
+      p.actionType = document.getElementById('ep-action')?.value || 'agendar';
       p.imageUrl = (document.getElementById('ep-img')?.value || '').trim();
       p.description = (document.getElementById('ep-d')?.value || '').trim();
       p.durationDays = days;

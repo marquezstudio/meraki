@@ -803,8 +803,6 @@
     </div>
   </div>
 
-  </div>
-
   <!-- =====================================================================
        9. MODAL DE CITA MULTI-SERVICIO Y LISTA DE ESPERA / NOTIFICACIONES
   ====================================================================== -->
@@ -1029,9 +1027,18 @@
           </div>
           <h4 id="receiptHeadingText" class="font-editorial text-3xl font-bold text-tinta"></h4>
           <div id="receiptSummaryHtml" class="space-y-2 text-sm text-tinta"></div>
+          <div id="codiWebBox" class="hidden mt-4 p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 text-center space-y-2"></div>
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            id="receiptCodiBtn"
+            onclick="startWebCodiPayment()"
+            class="px-6 py-3 rounded-full bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-semibold transition cursor-pointer"
+          >
+            📲 Pagar con CoDi (pey)
+          </button>
           <a
             id="receiptWhatsAppBtn"
             href="#"
@@ -1040,6 +1047,15 @@
             class="px-6 py-3 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition"
           >
             Enviar Confirmación por WhatsApp
+          </a>
+          <a
+            id="receiptSelfWhatsAppBtn"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-6 py-3 rounded-full bg-emerald-900/85 hover:bg-emerald-950 text-white text-sm font-semibold transition"
+          >
+            Mandármelo a mi WhatsApp
           </a>
           <a
             id="receiptGCalBtn"
@@ -1778,7 +1794,7 @@
           if (Array.isArray(cfg.pausedCourseIds)) pausedIds = cfg.pausedCourseIds;
           if (Array.isArray(cfg.removedCourseIds)) removedIds = cfg.removedCourseIds;
           if (Array.isArray(cfg.hotmartCourses)) adminHotmart = cfg.hotmartCourses;
-          if (Array.isArray(cfg.inPersonCourses)) inPersonList = cfg.inPersonCourses;
+          if (Array.isArray(cfg.inPersonCourses)) { inPersonList = cfg.inPersonCourses; window._webInPersonCourses = inPersonList; }
         } catch (e) {}
 
         const ipGrid = document.getElementById('academyInPersonGrid');
@@ -1800,10 +1816,14 @@
                 (c.date ? '<p class="text-xs font-bold text-vino">' + escapeHTML(c.date) + '</p>' : '') +
                 '<p class="text-xs sm:text-sm text-tintaSuave leading-relaxed">' + escapeHTML(c.description || '') + '</p>' +
                 '</div></div>' +
-                '<div class="px-6 pb-6 pt-2 flex items-center justify-between gap-3">' +
-                (Number(c.priceMXN) > 0 ? '<span class="text-xl font-bold text-tinta">' + formatPesos(c.priceMXN) + '</span>' : '<span></span>') +
-                '<a href="https://wa.me/526567989207?text=' + wa + '" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-full bg-tinta hover:bg-vino text-white text-xs font-bold transition">Apartar lugar</a>' +
-                '</div></article>'
+                '<div class="px-6 pb-6 pt-2 flex flex-wrap items-center justify-between gap-2">' +
+                (Number(c.priceMXN) > 0
+                  ? '<span class="text-xl font-bold text-tinta">' + formatPesos(c.priceMXN) + '</span>'
+                  : '<span class="text-xs font-semibold text-tintaSuave">Costo: pregunta en caja</span>') +
+                '<div class="flex items-center gap-2">' +
+                '<a href="https://wa.me/526567989207?text=' + wa + '" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full border border-tinta/25 text-tinta hover:bg-crema text-xs font-bold transition">Más info</a>' +
+                '<button type="button" onclick="openCourseEnrollWebModal(\'' + escapeHTML(c.id || '') + '\')" class="px-4 py-2 rounded-full bg-tinta hover:bg-vino text-white text-xs font-bold transition cursor-pointer">Apartar lugar</button>' +
+                '</div></div></article>'
               );
             }).join('');
           } else {
@@ -2025,9 +2045,9 @@
                   '<span class="text-xl font-bold text-vino">' + formatPesos(off.price) + '</span>' +
                   '</div>'
                 : '<span class="text-xs font-bold text-vino">Meraki Studio</span>') +
-              '<button type="button" data-open-citador class="px-4 py-2 rounded-full bg-vino hover:bg-vinoOscuro text-white text-xs font-bold transition cursor-pointer">' +
-              'Agendar' +
-              '</button>' +
+              ((off.actionType === 'comprar' || off.tipoAccion === 'comprar')
+                ? '<button type="button" onclick="openPromoBuyModal(' + JSON.stringify({ id: off.id || '', title: off.title || '', price: Number(off.price || 0) }).replace(/"/g, '&quot;') + ')" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition cursor-pointer">Comprar</button>'
+                : '<button type="button" data-open-citador class="px-4 py-2 rounded-full bg-vino hover:bg-vinoOscuro text-white text-xs font-bold transition cursor-pointer">Agendar</button>') +
               '</div>' +
               '</div>' +
               '</article>'
@@ -2071,14 +2091,31 @@
         } catch (e) {}
       }
 
+      let cloudOccupiedSlots = [];
+      let cloudCodiConfig = { enabled: false, proxyUrl: '', depositPct: 0 };
+
+      function mergeBookingsWithCloud(localList) {
+        const map = {};
+        (Array.isArray(localList) ? localList : []).forEach(function (b) {
+          if (b && b.cita_id) map[b.cita_id] = b;
+        });
+        (Array.isArray(cloudOccupiedSlots) ? cloudOccupiedSlots : []).forEach(function (b) {
+          if (b && b.cita_id && !map[b.cita_id]) map[b.cita_id] = b;
+        });
+        return Object.values(map);
+      }
+
       function isSlotAvailable(area, capacity, dateStr, startMin, endMin, bookings) {
         if (endMin > 18 * 60) return false;
+        const merged = mergeBookingsWithCloud(bookings);
         let used = 0;
-        bookings.forEach(function (b) {
+        merged.forEach(function (b) {
+          const st = String(b.estado || '').toUpperCase();
+          if (st === 'CANCELADA' || st === 'CANCELLED' || st === 'COBRADA' || st === 'PAID') return;
           if (b.fecha !== dateStr || b.es_lista_espera === 'SI') return;
           const items = Array.isArray(b.servicios_detalle) ? b.servicios_detalle : [];
           items.forEach(function (it) {
-            if (it.area !== area) return;
+            if (it.area && area && it.area !== 'general' && it.area !== area) return;
             const s = toMinutes(it.hora_inicio);
             const e = s + Number(it.duracion || 60);
             if (startMin < e && endMin > s) used++;
@@ -2528,7 +2565,31 @@
           setArrayToStorage(STORAGE_KEYS.COLA_AVISOS, cola);
         }
 
-        // Enviar a Apps Script si está configurado
+        const newAvisos = channels.map(function (ch, idx) {
+          return {
+            aviso_id: 'AVS-' + Date.now() + '-' + (idx + 1),
+            cliente_id: clientObj.cliente_id,
+            cita_id: citaId,
+            cliente_nombre: nombre,
+            destino: ch === 'CORREO' ? correo : ch === 'TELEGRAM' ? (telegram || telefono) : telefono,
+            tipo_evento: isWaitlist ? 'ESPACIO_LIBRE' : 'CONFIRMACION_CITA',
+            canal: ch,
+            estado_envio: 'PENDIENTE',
+            fecha_programada: fecha,
+            creado_en: nowISO
+          };
+        });
+
+        window._lastWebBooking = {
+          citaId: citaId,
+          nombre: nombre,
+          telefono: telefono,
+          totalPesos: Number(totalPesos || 0),
+          isWaitlist: isWaitlist
+        };
+        if (typeof renderWebCodiButton === 'function') renderWebCodiButton();
+
+        // Enviar a Apps Script usando text/plain (evita problemas de CORS con no-cors)
         const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwSsKTrN9hgXe5Gau9BchcMWUfY__-KBKeS53eaCg33j5PyoZyM56nm4ooFQfFQ6Ibc2w/exec';
         const scriptUrl = (localStorage.getItem(STORAGE_KEYS.APPS_SCRIPT_URL) || DEFAULT_APPS_SCRIPT_URL).trim();
         if (scriptUrl) {
@@ -2536,8 +2597,14 @@
             fetch(scriptUrl, {
               method: 'POST',
               mode: 'no-cors',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ tipo: 'reserva_web_meraki', clienta: clientObj, cita: bookingObj })
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'reserva_web_meraki',
+                tipo: 'reserva_web_meraki',
+                clienta: clientObj,
+                cita: bookingObj,
+                cola_avisos: newAvisos
+              })
             });
           } catch (e) {}
         }
@@ -2586,13 +2653,30 @@
         document.getElementById('receiptWhatsAppBtn').href =
           'https://wa.me/526567989207?text=' + encodeURIComponent(waMsg);
 
+        const cleanClientPhone = String(telefono || '').replace(/\D+/g, '');
+        const clientWaPhone = cleanClientPhone.length === 10 ? '52' + cleanClientPhone : cleanClientPhone;
+        const selfWaBtn = document.getElementById('receiptSelfWhatsAppBtn');
+        if (selfWaBtn) {
+          const selfMsg = [
+            'Mi cita en Meraki Studio:',
+            'Folio: ' + citaId,
+            'Fecha: ' + fecha,
+            'Servicios: ' + lines.join(' | '),
+            'Total estimado: ' + formatPesos(totalPesos),
+            'Agenda aquí: https://marquezstudio.github.io/meraki/'
+          ].join('\n');
+          selfWaBtn.href = clientWaPhone
+            ? 'https://wa.me/' + encodeURIComponent(clientWaPhone) + '?text=' + encodeURIComponent(selfMsg)
+            : 'https://api.whatsapp.com/send?text=' + encodeURIComponent(selfMsg);
+        }
+
         let webUrl = 'https://marquezstudio.github.io/meraki/';
         try {
           const cfgShare = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMIN_CONFIG) || '{}') || {};
           if (cfgShare.publicWebUrl) webUrl = cfgShare.publicWebUrl;
         } catch (e) {}
 
-        const firstStart = (serviciosDetalle[0] && serviciosDetalle[0].hora_inicio) || '10:00';
+        const firstStart = (detalle[0] && detalle[0].hora_inicio) || '10:00';
         const sParts = firstStart.split(':').map(Number);
         const startMins = (sParts[0] || 10) * 60 + (sParts[1] || 0);
         const endMins = startMins + (totalMins || 60);
@@ -2610,25 +2694,45 @@
 
         const shareBtn = document.getElementById('receiptShareBtn');
         if (shareBtn) {
-          shareBtn.onclick = function () {
-            const firstSrv = (serviciosDetalle[0] && serviciosDetalle[0].nombre) ? serviciosDetalle[0].nombre.toLowerCase() : 'tratamiento';
-            const shareText = '¡Voy a hacerme mi ' + firstSrv + ' en Meraki Studio! Agenda tu cita aquí: ' + webUrl;
+          shareBtn.onclick = async function () {
+            const firstSrv = (detalle[0] && detalle[0].nombre) ? detalle[0].nombre.toLowerCase() : 'tratamiento';
+            const safeUrl = (typeof webUrl === 'string' && webUrl) ? webUrl : window.location.href;
+            const shareText = '¡Voy a hacerme mi ' + firstSrv + ' en Meraki Studio! Agenda tu cita aquí: ' + safeUrl;
             const markCopied = function (msg) {
-              const prev = shareBtn.textContent;
-              shareBtn.textContent = msg || '¡Enlace copiado!';
-              setTimeout(function () { shareBtn.textContent = prev; }, 2600);
+              shareBtn.textContent = msg || '✓ ¡Cita copiada!';
+              setTimeout(function () { shareBtn.textContent = 'Compartir mi Cita'; }, 2800);
+            };
+            const copyFallback = function () {
+              try {
+                const ta = document.createElement('textarea');
+                ta.value = shareText;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+              } catch (err) {}
             };
             if (navigator.share) {
-              navigator.share({ title: 'Meraki Studio', text: shareText, url: webUrl }).catch(function () {});
-            } else if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText(shareText).then(function () {
-                markCopied('¡Texto copiado para redes!');
-              }).catch(function () {
-                markCopied('Listo para compartir');
-              });
-            } else {
-              markCopied('Copia tu comprobante arriba');
+              try {
+                await navigator.share({ title: 'Meraki Studio', text: shareText, url: safeUrl });
+                markCopied('✓ ¡Compartido!');
+                return;
+              } catch (e) {
+                if (e && e.name === 'AbortError') return;
+              }
             }
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(shareText);
+              } else {
+                copyFallback();
+              }
+            } catch (e) {
+              copyFallback();
+            }
+            markCopied('✓ ¡Texto copiado!');
           };
         }
 
@@ -2705,8 +2809,6 @@
         closeCatalogModal();
         openCitadorModal();
       });
-
-
 
       // Modal Citador
       const citadorCatSelect = document.getElementById('citadorCategorySelect');
@@ -2817,10 +2919,342 @@
           if (Array.isArray(d.pubs)) {
             localStorage.setItem(STORAGE_KEYS.PUBLICACIONES, JSON.stringify(d.pubs));
           }
+          if (Array.isArray(d.occupiedSlots)) {
+            cloudOccupiedSlots = d.occupiedSlots;
+            const slotEl = document.getElementById('citadorSlotsStep');
+            if (slotEl && !slotEl.classList.contains('hidden')) {
+              try { renderCitadorSlots(); } catch (err) {}
+            }
+          }
+          if (d.codiConfig && typeof d.codiConfig === 'object') {
+            cloudCodiConfig = {
+              enabled: Boolean(d.codiConfig.enabled),
+              proxyUrl: String(d.codiConfig.proxyUrl || '').replace(/\/+$/, ''),
+              depositPct: Number(d.codiConfig.depositPct || 0)
+            };
+          }
+          if (d.trackingPixels && typeof d.trackingPixels === 'object') {
+            injectTrackingPixelsOnce(d.trackingPixels);
+          }
+          renderWebCodiButton();
           renderMiniposPromotions();
           renderAcademySection();
         } catch (e) {}
       }
+
+      let webCodiPollTimer = null;
+      function renderWebCodiButton() {
+        const btn = document.getElementById('receiptCodiBtn');
+        if (!btn) return;
+        const bk = window._lastWebBooking;
+        if (bk && bk.isWaitlist) {
+          btn.classList.add('hidden');
+          return;
+        }
+        btn.classList.remove('hidden');
+        const pct = Number(cloudCodiConfig.depositPct || 0);
+        if (cloudCodiConfig.enabled && cloudCodiConfig.proxyUrl && pct > 0 && pct < 100 && bk) {
+          const amt = (bk.totalPesos * pct / 100).toFixed(2);
+          btn.textContent = '📲 Pagar anticipo CoDi ($' + amt + ')';
+        } else {
+          btn.textContent = '📲 Pagar con CoDi (pey)';
+        }
+      }
+
+      window.startWebCodiPayment = async function () {
+        const box = document.getElementById('codiWebBox');
+        const bk = window._lastWebBooking;
+        if (!box || !bk) return;
+        box.classList.remove('hidden');
+
+        if (!cloudCodiConfig.enabled || !cloudCodiConfig.proxyUrl) {
+          box.innerHTML =
+            '<p class="text-sm font-bold text-indigo-900">CoDi (pey) está en configuración</p>' +
+            '<p class="text-xs text-tintaSuave">Tu cita ya está guardada con folio <strong>' + escapeHTML(bk.citaId) + '</strong>. Puedes pagar en sucursal (efectivo, tarjeta o CoDi) o confirmar por WhatsApp.</p>';
+          return;
+        }
+
+        const pct = Number(cloudCodiConfig.depositPct || 0);
+        const amount = (pct > 0 && pct < 100) ? Number((bk.totalPesos * pct / 100).toFixed(2)) : Number(bk.totalPesos.toFixed(2));
+        if (!amount || amount <= 0) {
+          box.innerHTML = '<p class="text-xs text-vino font-semibold">El monto estimado es $0. Confirma tu cita por WhatsApp.</p>';
+          return;
+        }
+
+        box.innerHTML = '<p class="text-sm font-semibold text-indigo-900">Generando código QR CoDi por ' + formatPesos(amount) + '...</p>';
+        if (webCodiPollTimer) { clearInterval(webCodiPollTimer); webCodiPollTimer = null; }
+
+        try {
+          const numRef = String(bk.citaId).replace(/\D+/g, '').slice(-7) || String(Date.now()).slice(-7);
+          const res = await fetch(cloudCodiConfig.proxyUrl + '/api/codi/qr', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              amount: amount,
+              concept: ('Meraki ' + bk.citaId).slice(0, 40),
+              expiration: 600,
+              numRef: numRef
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data || !data.ok) {
+            throw new Error((data && data.error) || 'No se pudo generar el QR CoDi');
+          }
+          const qrSrc = data.qrCode || data.qrImage || data.image || data.qr || '';
+          const codiQrId = data.codiQrId || data.id || '';
+          const imgHtml = qrSrc
+            ? '<img src="' + (String(qrSrc).startsWith('data:') || String(qrSrc).startsWith('http') ? qrSrc : 'data:image/png;base64,' + qrSrc) + '" alt="Código QR CoDi" class="mx-auto w-52 h-52 rounded-xl border border-indigo-200 bg-white p-2" />'
+            : '<p class="text-xs font-mono bg-white p-2 rounded-lg border break-all">' + escapeHTML(JSON.stringify(data)) + '</p>';
+
+          box.innerHTML =
+            '<p class="text-sm font-bold text-indigo-900">Escanea con tu app bancaria (CoDi · sin comisión)</p>' +
+            '<p class="text-lg font-extrabold text-vino">' + formatPesos(amount) + '</p>' +
+            imgHtml +
+            '<p id="codiWebStatus" class="text-xs font-semibold text-indigo-700">Esperando confirmación del banco...</p>';
+
+          webCodiPollTimer = setInterval(async function () {
+            try {
+              const stRes = await fetch(cloudCodiConfig.proxyUrl + '/api/codi/status?id=' + encodeURIComponent(codiQrId) + '&ref=' + encodeURIComponent(numRef));
+              const stData = await stRes.json();
+              if (stData && stData.paid) {
+                clearInterval(webCodiPollTimer);
+                webCodiPollTimer = null;
+                const stEl = document.getElementById('codiWebStatus');
+                if (stEl) stEl.innerHTML = '<span class="text-emerald-700 font-extrabold">✅ ¡Pago CoDi confirmado! Tu cita está asegurada.</span>';
+              }
+            } catch (e) {}
+          }, 5000);
+        } catch (err) {
+          box.innerHTML =
+            '<p class="text-xs font-semibold text-vino">No se pudo conectar con CoDi: ' + escapeHTML(String(err.message || err)) + '</p>' +
+            '<p class="text-xs text-tintaSuave">Tu cita quedó reservada con folio <strong>' + escapeHTML(bk.citaId) + '</strong>. Puedes pagar en estudio.</p>';
+        }
+      };
+
+      // Inyección dinámica de píxeles configurados desde MiniPOS (sin tocar index.html)
+      let _pixelsInjected = {};
+      function injectTrackingPixelsOnce(px) {
+        if (!px || typeof px !== 'object') return;
+        // Meta Pixel (Facebook / Instagram)
+        const metaId = String(px.metaPixelId || '').replace(/[^0-9]/g, '');
+        if (metaId && !_pixelsInjected['meta_' + metaId]) {
+          _pixelsInjected['meta_' + metaId] = true;
+          !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+          try { window.fbq('init', metaId); window.fbq('track', 'PageView'); } catch (e) {}
+        }
+        // Google Analytics 4
+        const gaId = String(px.ga4Id || '').trim();
+        if (gaId && /^G-[A-Z0-9]+$/i.test(gaId) && !_pixelsInjected['ga_' + gaId]) {
+          _pixelsInjected['ga_' + gaId] = true;
+          const sc = document.createElement('script');
+          sc.async = true;
+          sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(gaId);
+          document.head.appendChild(sc);
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = function(){ window.dataLayer.push(arguments); };
+          window.gtag('js', new Date());
+          window.gtag('config', gaId);
+        }
+        // Google Tag Manager
+        const gtmId = String(px.gtmId || '').trim();
+        if (gtmId && /^GTM-[A-Z0-9]+$/i.test(gtmId) && !_pixelsInjected['gtm_' + gtmId]) {
+          _pixelsInjected['gtm_' + gtmId] = true;
+          (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',gtmId);
+        }
+        // TikTok Pixel
+        const ttId = String(px.tiktokPixelId || '').trim();
+        if (ttId && !_pixelsInjected['tt_' + ttId]) {
+          _pixelsInjected['tt_' + ttId] = true;
+          try {
+            (function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=['page','track','identify','instances','debug','on','off','once','ready','alias','group','enableCookie','disableCookie'];ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.load=function(e){var n='https://analytics.tiktok.com/i18n/pixel/events.js';var o=d.createElement('script');o.type='text/javascript';o.async=!0;o.src=n+'?sdkid='+e+'&lib='+t;var a=d.getElementsByTagName('script')[0];a.parentNode.insertBefore(o,a)};ttq.load(ttId);ttq.page();})(window,document,'ttq');
+          } catch (e) {}
+        }
+        // LinkedIn Insight Tag
+        const liId = String(px.linkedinPartnerId || '').replace(/[^0-9]/g, '');
+        if (liId && !_pixelsInjected['li_' + liId]) {
+          _pixelsInjected['li_' + liId] = true;
+          window._linkedin_data_partner_ids = window._linkedin_data_partner_ids || [];
+          window._linkedin_data_partner_ids.push(liId);
+          const sc = document.createElement('script');
+          sc.async = true; sc.src = 'https://snap.licdn.com/li.lms-analytics/insight.min.js';
+          document.head.appendChild(sc);
+        }
+        // Pinterest Tag
+        const pinId = String(px.pinterestTagId || '').replace(/[^0-9]/g, '');
+        if (pinId && !_pixelsInjected['pin_' + pinId]) {
+          _pixelsInjected['pin_' + pinId] = true;
+          !function(e){if(!window.pintrk){window.pintrk=function(){window.pintrk.queue.push(Array.prototype.slice.call(arguments))};var n=window.pintrk;n.queue=[],n.version='3.0';var t=document.createElement('script');t.async=!0,t.src=e;var r=document.getElementsByTagName('script')[0];r.parentNode.insertBefore(t,r)}}('https://s.pinimg.com/ct/core.js');
+          try { window.pintrk('load', pinId); window.pintrk('page'); } catch (e) {}
+        }
+        // X (Twitter) Pixel
+        const xId = String(px.xPixelId || '').trim();
+        if (xId && !_pixelsInjected['x_' + xId]) {
+          _pixelsInjected['x_' + xId] = true;
+          !function(e,t,n,s,u,a){e.twq||(s=e.twq=function(){s.exe?s.exe.apply(s,arguments):s.queue.push(arguments)},s.version='1.1',s.queue=[],u=t.createElement(n),u.async=!0,u.src='https://static.ads-twitter.com/uwt.js',a=t.getElementsByTagName(n)[0],a.parentNode.insertBefore(u,a))}(window,document,'script');
+          try { window.twq('config', xId); } catch (e) {}
+        }
+        // Google Ads Tag (AW-...)
+        const gadsId = String(px.googleAdsId || '').trim();
+        if (gadsId && /^AW-[A-Z0-9]+$/i.test(gadsId) && !_pixelsInjected['gads_' + gadsId]) {
+          _pixelsInjected['gads_' + gadsId] = true;
+          if (!window.gtag) {
+            const sc = document.createElement('script');
+            sc.async = true; sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(gadsId);
+            document.head.appendChild(sc);
+            window.dataLayer = window.dataLayer || [];
+            window.gtag = function(){ window.dataLayer.push(arguments); };
+            window.gtag('js', new Date());
+          }
+          window.gtag('config', gadsId);
+        }
+        // Microsoft Advertising / Bing UET
+        const bingId = String(px.bingUetId || '').replace(/[^0-9]/g, '');
+        if (bingId && !_pixelsInjected['bing_' + bingId]) {
+          _pixelsInjected['bing_' + bingId] = true;
+          (function(w,d,t,r,u){var f,n,i;w[u]=w[u]||[],f=function(){var o={ti:bingId};o.q=w[u],w[u]=new UET(o),w[u].push('pageLoad')},n=d.createElement(t),n.src=r,n.async=1,n.onload=n.onreadystatechange=function(){var s=this.readyState;s&&s!=='loaded'&&s!=='complete'||(f(),n.onload=n.onreadystatechange=null)},i=d.getElementsByTagName(t)[0],i.parentNode.insertBefore(n,i)})(window,document,'script','//bat.bing.com/bat.js','uetq');
+        }
+        // Taboola Pixel
+        const tabId = String(px.taboolaId || '').replace(/[^0-9]/g, '');
+        if (tabId && !_pixelsInjected['tab_' + tabId]) {
+          _pixelsInjected['tab_' + tabId] = true;
+          window._tfa = window._tfa || [];
+          window._tfa.push({ notify: 'event', name: 'page_view', id: Number(tabId) });
+          const sc = document.createElement('script');
+          sc.async = true; sc.src = '//cdn.taboola.com/libtrc/unip/' + encodeURIComponent(tabId) + '/tfa.js';
+          document.head.appendChild(sc);
+        }
+        // Outbrain Pixel
+        const obId = String(px.outbrainId || '').trim();
+        if (obId && !_pixelsInjected['ob_' + obId]) {
+          _pixelsInjected['ob_' + obId] = true;
+          window.obApi = window.obApi || function(){ (window.obApi.queue = window.obApi.queue || []).push(arguments); };
+          window.obApi.OB_ADV_ID = obId;
+          const sc = document.createElement('script');
+          sc.async = true; sc.src = '//amplify.outbrain.com/cp/obtp.js';
+          document.head.appendChild(sc);
+          try { window.obApi('track', 'PAGE_VIEW'); } catch (e) {}
+        }
+        // Custom CPA / Alternative Traffic Pixel URL
+        const customUrl = String(px.customPixelUrl || '').trim();
+        if (customUrl && /^https?:\/\//i.test(customUrl) && !_pixelsInjected['cust_' + customUrl]) {
+          _pixelsInjected['cust_' + customUrl] = true;
+          const sc = document.createElement('script');
+          sc.async = true; sc.src = customUrl;
+          document.head.appendChild(sc);
+        }
+      }
+
+      // Modal dinámico reutilizable para Comprar Promo o Apartar Curso Presencial
+      function openSimpleWebModal(innerHtml) {
+        let ov = document.getElementById('merakiDynamicOverlay');
+        if (!ov) {
+          ov = document.createElement('div');
+          ov.id = 'merakiDynamicOverlay';
+          ov.className = 'fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
+          ov.addEventListener('click', function (ev) { if (ev.target === ov) ov.classList.add('hidden'); });
+          document.body.appendChild(ov);
+        }
+        ov.innerHTML = '<div class="bg-[#fffdfb] rounded-3xl border border-arena shadow-2xl max-w-md w-full p-6 space-y-4">' + innerHtml + '</div>';
+        ov.classList.remove('hidden');
+      }
+      window.closeSimpleWebModal = function () {
+        const ov = document.getElementById('merakiDynamicOverlay');
+        if (ov) ov.classList.add('hidden');
+      };
+
+      window.openPromoBuyModal = function (promo) {
+        const title = promo.title || 'Producto en Promoción';
+        const price = Number(promo.price || 0);
+        const waMsg = encodeURIComponent('Hola Meraki Studio, quiero comprar esta promoción: ' + title + (price > 0 ? ' (' + formatPesos(price) + ')' : ''));
+        openSimpleWebModal(
+          '<div class="flex items-start justify-between gap-2">' +
+            '<h3 class="font-editorial text-2xl font-bold text-tinta">Comprar Promoción</h3>' +
+            '<button type="button" onclick="closeSimpleWebModal()" class="text-tintaSuave hover:text-tinta text-xl font-bold cursor-pointer">×</button>' +
+          '</div>' +
+          '<p class="text-sm font-semibold text-tinta">' + escapeHTML(title) + '</p>' +
+          '<p class="text-2xl font-extrabold text-vino">' + (price > 0 ? formatPesos(price) : 'Pregunta precio en caja') + '</p>' +
+          '<p class="text-xs text-tintaSuave">Confirma tu pedido por WhatsApp o pasa a recogerlo en Meraki Studio.</p>' +
+          '<div class="flex flex-col gap-2 pt-2">' +
+            '<a href="https://wa.me/526567989207?text=' + waMsg + '" target="_blank" rel="noopener noreferrer" class="w-full py-3 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold text-center transition">Pedir por WhatsApp</a>' +
+            '<button type="button" onclick="closeSimpleWebModal()" class="w-full py-2.5 rounded-full bg-crema border border-arena text-tinta text-xs font-bold cursor-pointer">Cerrar</button>' +
+          '</div>'
+        );
+      };
+
+      window.openCourseEnrollWebModal = function (courseId) {
+        const list = window._webInPersonCourses || [];
+        const c = list.find(function (x) { return x && x.id === courseId; }) || { id: courseId, title: 'Curso Presencial', priceMXN: 0 };
+        const price = Number(c.priceMXN || 0);
+        const priceLabel = price > 0 ? formatPesos(price) : 'Por confirmar (pregunta en caja)';
+        openSimpleWebModal(
+          '<div class="flex items-start justify-between gap-2">' +
+            '<h3 class="font-editorial text-2xl font-bold text-tinta">Apartar Lugar</h3>' +
+            '<button type="button" onclick="closeSimpleWebModal()" class="text-tintaSuave hover:text-tinta text-xl font-bold cursor-pointer">×</button>' +
+          '</div>' +
+          '<div class="p-3 rounded-2xl bg-crema border border-arena text-xs space-y-1">' +
+            '<p class="font-bold text-tinta text-sm">' + escapeHTML(c.title || 'Curso Presencial') + '</p>' +
+            (c.date ? '<p class="text-vino font-semibold">' + escapeHTML(c.date) + '</p>' : '') +
+            '<p class="text-tinta"><strong>Costo:</strong> <span class="font-extrabold text-vino">' + escapeHTML(priceLabel) + '</span></p>' +
+          '</div>' +
+          '<form onsubmit="submitCourseEnrollWeb(event)" class="space-y-3 text-xs">' +
+            '<input type="hidden" id="cew-id" value="' + escapeHTML(c.id || '') + '" />' +
+            '<input type="hidden" id="cew-title" value="' + escapeHTML(c.title || '') + '" />' +
+            '<input type="hidden" id="cew-price" value="' + price + '" />' +
+            '<input type="text" id="cew-name" required placeholder="Tu nombre completo *" class="w-full px-3 py-2.5 rounded-xl border border-arena bg-white" />' +
+            '<input type="tel" id="cew-phone" required placeholder="WhatsApp / Teléfono *" class="w-full px-3 py-2.5 rounded-xl border border-arena bg-white" />' +
+            '<input type="email" id="cew-email" placeholder="Correo electrónico (opcional)" class="w-full px-3 py-2.5 rounded-xl border border-arena bg-white" />' +
+            '<input type="text" id="cew-notes" placeholder="Dudas o comentario (opcional)" class="w-full px-3 py-2.5 rounded-xl border border-arena bg-white" />' +
+            '<button type="submit" class="w-full py-3 rounded-full bg-vino hover:bg-vinoOscuro text-white text-sm font-bold cursor-pointer">Registrar mi lugar</button>' +
+          '</form>'
+        );
+      };
+
+      window.submitCourseEnrollWeb = function (e) {
+        e.preventDefault();
+        const en = {
+          id: 'INS-' + Date.now(),
+          creado_en: new Date().toISOString(),
+          courseId: (document.getElementById('cew-id')?.value || '').trim(),
+          courseTitle: (document.getElementById('cew-title')?.value || '').trim(),
+          priceMXN: Number(document.getElementById('cew-price')?.value || 0),
+          studentName: (document.getElementById('cew-name')?.value || '').trim(),
+          studentPhone: (document.getElementById('cew-phone')?.value || '').trim(),
+          studentEmail: (document.getElementById('cew-email')?.value || '').trim(),
+          notes: (document.getElementById('cew-notes')?.value || '').trim(),
+          paymentStatus: 'PENDING',
+          source: 'WEB_INDEX'
+        };
+        if (!en.studentName || !en.studentPhone) return;
+        const DEFAULT_SCRIPT = 'https://script.google.com/macros/s/AKfycbwSsKTrN9hgXe5Gau9BchcMWUfY__-KBKeS53eaCg33j5PyoZyM56nm4ooFQfFQ6Ibc2w/exec';
+        const scriptUrl = (localStorage.getItem(STORAGE_KEYS.APPS_SCRIPT_URL) || DEFAULT_SCRIPT).trim();
+        if (scriptUrl) {
+          try {
+            fetch(scriptUrl, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'inscripcion_curso_web', inscripcion: en })
+            });
+          } catch (err) {}
+        }
+        const waMsg = encodeURIComponent(
+          'Hola Meraki Studio, acabo de apartar mi lugar en el curso:\n' +
+          'Curso: ' + en.courseTitle + '\n' +
+          'Folio: ' + en.id + '\n' +
+          'Nombre: ' + en.studentName + '\n' +
+          'Costo: ' + (en.priceMXN > 0 ? formatPesos(en.priceMXN) : 'Pregunta en caja')
+        );
+        openSimpleWebModal(
+          '<div class="text-center space-y-3">' +
+            '<span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-bold">✓ Lugar apartado</span>' +
+            '<h3 class="font-editorial text-2xl font-bold text-tinta">¡Gracias, ' + escapeHTML(en.studentName) + '!</h3>' +
+            '<p class="text-xs text-tintaSuave">Folio: <strong class="font-mono">' + escapeHTML(en.id) + '</strong></p>' +
+            '<p class="text-xs text-tinta">' + (en.priceMXN > 0 ? 'Costo del curso: <strong>' + formatPesos(en.priceMXN) + '</strong>. Puedes pagar o dar anticipo en caja.' : 'Costo por confirmar — pregunta en caja o por WhatsApp.') + '</p>' +
+            '<a href="https://wa.me/526567989207?text=' + waMsg + '" target="_blank" rel="noopener noreferrer" class="block w-full py-3 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold">Confirmar por WhatsApp</a>' +
+            '<button type="button" onclick="closeSimpleWebModal()" class="w-full py-2.5 rounded-full bg-crema border border-arena text-tinta text-xs font-bold cursor-pointer">Listo</button>' +
+          '</div>'
+        );
+      };
 
       // Arranque inicial
       initHeroCarousel();

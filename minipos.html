@@ -1382,6 +1382,29 @@
       if (!box) return render();
       box.innerHTML = [0,1,2,3].map(i => `<div class="w-11 h-11 rounded-2xl border-2 flex items-center justify-center text-xl font-bold transition-colors ${pinBuf.length>i?'border-vino bg-vinoClaro text-vino':'border-arena bg-crema text-tintaSuave/40'}">${pinBuf.length>i?'●':'○'}</div>`).join('');
     }
+    // Soporte de teclado físico para PIN (números 0-9, Backspace, Esc, Enter)
+    if (!window._merakiPinKbBound) {
+      window._merakiPinKbBound = true;
+      document.addEventListener('keydown', (e) => {
+        if (currentUser) return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (/^[0-9]$/.test(e.key)) {
+          e.preventDefault();
+          window.pressPin(e.key);
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          if (pinBuf.length > 0) { pinBuf = pinBuf.slice(0, -1); updatePinDotsDOM(); }
+        } else if (e.key === 'Escape' || e.key === 'Delete') {
+          e.preventDefault();
+          window.clearPin();
+        } else if (e.key === 'Enter' && pinBuf.length > 0) {
+          e.preventDefault();
+          window.submitPin();
+        }
+      });
+    }
+
     window.pressPin = d => { if (!loginPickId) return showToast('Elige un perfil primero', 'warn'); if (pinBuf.length < 4) { pinBuf += d; updatePinDotsDOM(); if (pinBuf.length === 4) setTimeout(submitPin, 110); } };
     window.clearPin = () => { pinBuf = ''; updatePinDotsDOM(); };
     window.submitPin = () => {
@@ -2617,10 +2640,10 @@ Redes: @merakistudiojrz`;
                   <div id="pin-dots" class="flex justify-center gap-2">${[0,1,2,3].map(i => `<div class="w-11 h-11 rounded-2xl border-2 flex items-center justify-center text-xl font-bold transition-colors ${pinBuf.length>i?'border-vino bg-vinoClaro text-vino':'border-arena bg-crema text-tintaSuave/40'}">${pinBuf.length>i?'●':'○'}</div>`).join('')}</div>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
-                  ${['1','2','3','4','5','6','7','8','9'].map(n => `<button type="button" onclick="pressPin('${n}')" class="pin-key py-3 rounded-2xl bg-cremaSuave hover:bg-arena border border-arena text-tinta font-extrabold text-lg cursor-pointer">${n}</button>`).join('')}
-                  <button type="button" onclick="clearPin()" class="pin-key py-3 rounded-2xl bg-vinoClaro text-vinoOscuro font-bold text-xs cursor-pointer">Limpiar</button>
-                  <button type="button" onclick="pressPin('0')" class="pin-key py-3 rounded-2xl bg-cremaSuave hover:bg-arena border border-arena text-tinta font-extrabold text-lg cursor-pointer">0</button>
-                  <button type="button" onclick="submitPin()" class="pin-key py-3 rounded-2xl bg-vino hover:bg-vinoOscuro text-white font-bold text-xs cursor-pointer">Entrar</button>
+                  ${['1','2','3','4','5','6','7','8','9'].map(n => `<button type="button" onclick="pressPin('${n}')" style="touch-action:manipulation;min-height:54px;" class="pin-key py-3.5 rounded-2xl bg-cremaSuave hover:bg-arena active:scale-95 border border-arena text-tinta font-extrabold text-xl cursor-pointer select-none transition-transform">${n}</button>`).join('')}
+                  <button type="button" onclick="clearPin()" style="touch-action:manipulation;min-height:54px;" class="pin-key py-3.5 rounded-2xl bg-vinoClaro active:scale-95 text-vinoOscuro font-bold text-xs cursor-pointer select-none">Limpiar</button>
+                  <button type="button" onclick="pressPin('0')" style="touch-action:manipulation;min-height:54px;" class="pin-key py-3.5 rounded-2xl bg-cremaSuave hover:bg-arena active:scale-95 border border-arena text-tinta font-extrabold text-xl cursor-pointer select-none transition-transform">0</button>
+                  <button type="button" onclick="submitPin()" style="touch-action:manipulation;min-height:54px;" class="pin-key py-3.5 rounded-2xl bg-vino hover:bg-vinoOscuro active:scale-95 text-white font-bold text-xs cursor-pointer select-none">Entrar</button>
                 </div>
               </div>
             </div>
@@ -3724,9 +3747,16 @@ Redes: @merakistudiojrz`;
             </div>
           </div>
 
+          <div class="flex flex-wrap gap-2 bg-white border border-arena rounded-2xl p-2 shadow-tarjeta">
+            <button type="button" onclick="setSysSubTab('general')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-2 ${window.sysSubTab==='general'?'bg-tinta text-white':'bg-cremaSuave text-tinta hover:bg-arena'}">⚙️ Sistema &amp; 12 Agentes</button>
+            <button type="button" onclick="setSysSubTab('codi')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-2 ${window.sysSubTab==='codi'?'bg-indigo-700 text-white':'bg-cremaSuave text-tinta hover:bg-arena'}">${window.getDotHtml(window.getCodiStatus())} 📲 CoDi (pey)</button>
+            <button type="button" onclick="setSysSubTab('whatsapp')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-2 ${window.sysSubTab==='whatsapp'?'bg-emerald-700 text-white':'bg-cremaSuave text-tinta hover:bg-arena'}">${window.getDotHtml(window.getWaStatus())} 💬 WhatsApp (ag-3)</button>
+            <button type="button" onclick="setSysSubTab('pixels')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-2 ${window.sysSubTab==='pixels'?'bg-amber-600 text-white':'bg-cremaSuave text-tinta hover:bg-arena'}">📊 Píxeles</button>
+          </div>
+          ${window.sysSubTab === 'codi' ? window._codiConfigCard() : window.sysSubTab === 'whatsapp' ? window._waAgentConfigCard() : window.sysSubTab === 'pixels' ? window._trackingPixelsCard() : `
           <div class="bg-white rounded-3xl p-6 border border-arena shadow-tarjeta space-y-4">
             <div class="flex flex-wrap justify-between items-center gap-2">
-              <div><span class="text-[10px] font-extrabold uppercase tracking-widest text-vino">Automatización</span><h3 class="font-editorial text-2xl font-bold">Módulos &amp; 9 Agentes IA</h3></div>
+              <div><span class="text-[10px] font-extrabold uppercase tracking-widest text-vino">Automatización</span><h3 class="font-editorial text-2xl font-bold">Módulos &amp; 12 Agentes IA</h3></div>
               <span class="px-3 py-1 rounded-full bg-cremaSuave text-xs font-bold text-tinta">${activeAgents} habilitados</span>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 text-xs">
@@ -3734,7 +3764,7 @@ Redes: @merakistudiojrz`;
                 <div class="p-4 rounded-2xl border ${a.unlocked?'border-bosque/40 bg-emerald-50/50':'border-arena bg-crema/60'} flex flex-col justify-between gap-3">
                   <div class="flex items-start justify-between gap-2">
                     <div>
-                      <b class="text-sm text-tinta flex items-center gap-1.5">${a.unlocked?'🟢':'⚪'} ${esc(a.name)}</b>
+                      <b class="text-sm text-tinta flex items-center gap-1.5">${window.getDotHtml(a.id==='ag-3' ? window.getWaStatus() : (a.unlocked ? 'active' : 'off'))} ${esc(a.name)}</b>
                       <div class="text-[10px] font-mono text-tintaSuave mt-0.5">${a.key}</div>
                     </div>
                     <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${a.unlocked?'bg-bosque text-white':'bg-arena text-tintaSuave'}">${a.unlocked?'ACTIVO':'INACTIVO'}</span>
@@ -3744,8 +3774,7 @@ Redes: @merakistudiojrz`;
               `).join('')}
             </div>
           </div>
-          ${window._codiConfigCard()}
-          ${window._trackingPixelsCard()}
+          `}
 
         </div>
       `;
@@ -3953,7 +3982,8 @@ Redes: @merakistudiojrz`;
 
     window.saveCodiConfig = (e) => {
       e.preventDefault();
-      state.config.codiEnabled = Boolean(document.getElementById('cfg-codi-enabled')?.checked);
+      if (!state.config.codiStatus) state.config.codiStatus = state.config.codiEnabled ? 'active' : 'off';
+      state.config.codiEnabled = (state.config.codiStatus === 'active');
       state.config.codiProxyUrl = (document.getElementById('cfg-codi-proxy')?.value || '').trim().replace(/\/+$/, '');
       state.config.codiDepositPct = Math.max(0, Math.min(100, Number(document.getElementById('cfg-codi-pct')?.value || 0)));
       logActivity('config_updated', `CoDi pey ${state.config.codiEnabled ? 'ACTIVO' : 'OFF'} · Anticipo web ${state.config.codiDepositPct}%`);
@@ -4610,11 +4640,239 @@ Redes: @merakistudiojrz`;
       saveState(); syncWithGoogle(true); closeModal(); showToast(`Pago ${fmtMXN(amt)} registrado en curso`); render();
     };
 
+    window.sysSubTab = window.sysSubTab || 'general';
+    window.setSysSubTab = (t) => { window.sysSubTab = t; render(); };
+
+    window.getDotHtml = (st) => {
+      const cls = st === 'active' ? 'bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.2)]'
+        : st === 'paused' ? 'bg-amber-400 shadow-[0_0_0_3px_rgba(251,191,36,0.25)]'
+        : 'bg-rose-500 shadow-[0_0_0_3px_rgba(244,63,94,0.2)]';
+      const title = st === 'active' ? 'Activo' : st === 'paused' ? 'Pausado' : 'Apagado';
+      return `<span title="${title}" class="inline-block w-2.5 h-2.5 rounded-full ${cls} shrink-0"></span>`;
+    };
+
+    window.getCodiStatus = () => state.config.codiStatus || (state.config.codiEnabled ? 'active' : 'off');
+    window.getWaStatus = () => (state.config.whatsappAgent && state.config.whatsappAgent.status) || ((state.config.whatsappAgent && state.config.whatsappAgent.enabled) ? 'active' : 'off');
+
+    window.setCodiStatus = (st) => {
+      state.config.codiStatus = st;
+      state.config.codiEnabled = (st === 'active');
+      logActivity('config_updated', `CoDi (pey) → ${st === 'active' ? 'ACTIVO' : st === 'paused' ? 'PAUSADO' : 'APAGADO'}`);
+      saveState(); syncWithGoogle(true);
+      showToast(`CoDi (pey): ${st === 'active' ? '🟢 Activo' : st === 'paused' ? '🟡 Pausado' : '🔴 Apagado'}`);
+      render();
+    };
+
+    window.setWaStatus = (st) => {
+      if (!state.config.whatsappAgent || typeof state.config.whatsappAgent !== 'object') state.config.whatsappAgent = {};
+      state.config.whatsappAgent.status = st;
+      state.config.whatsappAgent.enabled = (st === 'active');
+      const ag3 = (state.agents || []).find(a => a.id === 'ag-3');
+      if (ag3) ag3.unlocked = (st === 'active');
+      logActivity('config_updated', `Agente WhatsApp (ag-3) → ${st === 'active' ? 'ACTIVO' : st === 'paused' ? 'PAUSADO' : 'APAGADO'}`);
+      saveState(); syncWithGoogle(true);
+      showToast(`WhatsApp (ag-3): ${st === 'active' ? '🟢 Activo' : st === 'paused' ? '🟡 Pausado' : '🔴 Apagado'}`);
+      render();
+    };
+
+    window._statusBar = (currentStatus, fnName) => `
+      <div class="flex items-center gap-1.5 bg-white/90 border border-arena rounded-xl p-1">
+        ${window.getDotHtml(currentStatus)}
+        <button type="button" onclick="${fnName}('active')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${currentStatus==='active'?'bg-emerald-600 text-white':'text-tintaSuave hover:bg-crema'}">Activo</button>
+        <button type="button" onclick="${fnName}('paused')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${currentStatus==='paused'?'bg-amber-400 text-amber-950':'text-tintaSuave hover:bg-crema'}">Pausado</button>
+        <button type="button" onclick="${fnName}('off')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${currentStatus==='off'?'bg-rose-600 text-white':'text-tintaSuave hover:bg-crema'}">Apagado</button>
+      </div>`;
+
+    window._waSimMsgs = window._waSimMsgs || [];
+    window._waSimExpanded = window._waSimExpanded || false;
+    window._waSimClientMode = window._waSimClientMode || 'new';
+    window._waSimClientName = window._waSimClientName || '';
+    window.toggleWaSimExpand = () => { window._waSimExpanded = !window._waSimExpanded; render(); };
+    window.setWaSimClientMode = (m) => { window._waSimClientMode = m; render(); };
+    window.setWaSimClientName = (v) => { window._waSimClientName = v; };
+
+    window.saveWaAgentConfig = (e) => {
+      e.preventDefault();
+      if (!state.config.whatsappAgent || typeof state.config.whatsappAgent !== 'object') state.config.whatsappAgent = {};
+      if (!state.config.whatsappAgent.status) state.config.whatsappAgent.status = state.config.whatsappAgent.enabled ? 'active' : 'off';
+      state.config.whatsappAgent.enabled = (state.config.whatsappAgent.status === 'active');
+      state.config.whatsappAgent.proxyUrl = (document.getElementById('cfg-wa-proxy')?.value || '').trim().replace(/\/+$/, '');
+      state.config.whatsappAgent.botName = (document.getElementById('cfg-wa-botname')?.value || 'Mera · Asistente Meraki').trim();
+      state.config.whatsappAgent.customInstructions = (document.getElementById('cfg-wa-rules')?.value || '').trim();
+      logActivity('config_updated', `Agente WhatsApp (ag-3) ${state.config.whatsappAgent.enabled ? 'ACTIVO' : 'OFF'}`);
+      saveState(); syncWithGoogle(true); showToast('Agente de WhatsApp guardado'); render();
+    };
+
+    window.sendWaSimMessage = async (e, inputId = 'wa-sim-input') => {
+      e.preventDefault();
+      const inp = document.getElementById(inputId);
+      const txt = (inp?.value || '').trim();
+      if (!txt) return;
+      inp.value = '';
+      window._waSimMsgs.push({ from: 'user', text: txt, meta: '' });
+      if (!window._waRenderSimMessages()) render();
+
+      const wa = state.config.whatsappAgent || {};
+      const localFallback = () => {
+        const q = txt.toLowerCase();
+        const webUrl = state.config.publicWebUrl || 'https://marquezstudio.github.io/meraki/';
+        if (/\b(humano|asesora|persona|queja|reembolso|cancelar|reagendar|urgente)\b/.test(q)) {
+          return { reply: `¡Con gusto! Ya dejé aviso a recepción de Meraki Studio para que una asesora te atienda en breve.`, meta: 'ESCALAR_HUMANO · Regla local' };
+        }
+        if (/\b(promo|oferta|descuento|paquete|combo)\b/.test(q)) {
+          const active = (state.offers || []).filter(o => o && o.active !== false).slice(0, 4);
+          if (active.length) {
+            return { reply: `Estas son nuestras promos vigentes:\n` + active.map(o => `• ${o.title}: $${Number(o.price||0)} MXN`).join('\n') + `\nAgenda o aparta aquí: ${webUrl}`, meta: 'PROMOCIONES · Catálogo local' };
+          }
+        }
+        if (/\b(curso|taller|clase|diploma)\b/.test(q)) {
+          const cs = (state.inPersonCourses || []).filter(c => c && c.active !== false).slice(0, 4);
+          if (cs.length) {
+            return { reply: `Talleres presenciales disponibles:\n` + cs.map(c => `• ${c.title} (${c.date||'Próximamente'}) — ${Number(c.priceMXN||0)>0?'$'+c.priceMXN+' MXN':'Consultar en caja'}`).join('\n'), meta: 'CURSOS · Catálogo local' };
+          }
+        }
+        const hitSvc = (state.services || []).filter(s => s && s.name && q.split(/\s+/).some(w => w.length >= 4 && s.name.toLowerCase().includes(w))).slice(0, 4);
+        if (hitSvc.length) {
+          return { reply: `Esto encontré en nuestro catálogo actual:\n` + hitSvc.map(s => `• ${s.name}: $${Number(s.priceMXN||s.price||0)} MXN (${s.durationMin||60} min)`).join('\n') + `\n¿Te gustaría agendar? Hazlo aquí: ${webUrl}`, meta: 'PRECIOS · Catálogo local' };
+        }
+        if (/\b(agendar|cita|reserv|horario|disponible)\b/.test(q)) {
+          return { reply: `¡Claro! Puedes elegir servicio, fecha y horario disponible directo aquí: ${webUrl}`, meta: 'AGENDAR_CITA · Regla local' };
+        }
+        return { reply: `¡Hola! Soy ${wa.botName || 'Mera · Asistente Meraki'} 😊 Puedo decirte precios, promos, cursos o pasarte con una asesora. Revisa todo y agenda en ${webUrl}`, meta: 'CONSULTA_GENERAL · Simulador local' };
+      };
+
+      const typingIdx = window._waSimMsgs.length;
+      window._waSimMsgs.push({ from: 'bot', text: 'Escribiendo...', meta: '' });
+      window._waRenderSimMessages();
+      if (wa.proxyUrl) {
+        try {
+          const res = await fetch(`${wa.proxyUrl}/api/whatsapp/simulate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: txt,
+              history: (window._waSimMsgs || []).slice(0, -2).slice(-12),
+              clientInfo: { isReturning: window._waSimClientMode === 'returning', name: window._waSimClientName || '' },
+              saveLog: false,
+              context: {
+                businessName: 'Meraki Studio',
+                publicWebUrl: state.config.publicWebUrl || 'https://marquezstudio.github.io/meraki/',
+                services: (state.services || []).slice(0, 80),
+                products: (state.products || []).filter(p => p && p.active !== false).slice(0, 60),
+                promos: (state.offers || []).filter(o => o && o.active !== false).slice(0, 12),
+                inPersonCourses: (state.inPersonCourses || []).filter(c => c && c.active !== false).slice(0, 10),
+                whatsappAgent: wa
+              }
+            })
+          });
+          const data = await res.json();
+          if (res.ok && data.reply) {
+            window._waSimMsgs[typingIdx] = { from: 'bot', text: data.reply, meta: `${data.funnelStage || data.intent || 'OK'}${data.needsHuman ? ' · ⚠️ HUMANO' : ''} · ${data.engine || 'Worker'}${data.aiError ? ' · ' + data.aiError : ''}` };
+            if (!window._waRenderSimMessages()) render();
+            const inp2 = document.getElementById('wa-sim-input'); if (inp2) inp2.focus();
+            return;
+          }
+        } catch (err) {}
+      }
+
+      const fb = localFallback();
+      window._waSimMsgs[typingIdx] = { from: 'bot', text: fb.reply, meta: fb.meta };
+      if (!window._waRenderSimMessages()) render();
+      const inp3 = document.getElementById('wa-sim-input'); if (inp3) inp3.focus();
+    };
+
+    window.openWaSimPopup = () => {
+      const old = document.getElementById('wa-sim-popup');
+      if (old) old.remove();
+      const overlay = document.createElement('div');
+      overlay.id = 'wa-sim-popup';
+      overlay.className = 'fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-4';
+      overlay.innerHTML = `
+        <div class="bg-[#fffdfb] w-full max-w-3xl h-[88vh] rounded-3xl shadow-2xl border border-emerald-200 flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between gap-2 px-5 py-3.5 bg-emerald-800 text-white">
+            <div>
+              <b class="text-sm block">💬 Simulador WhatsApp — Vista Amplia</b>
+              <span class="text-[11px] opacity-85">${window._waSimClientMode==='returning' ? 'Cliente recurrente' + (window._waSimClientName ? ' · ' + esc(window._waSimClientName) : '') : 'Cliente nuevo'}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="clearWaSim()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold cursor-pointer">Limpiar</button>
+              <button type="button" onclick="document.getElementById('wa-sim-popup')?.remove()" class="px-3 py-1.5 rounded-xl bg-white text-emerald-900 text-xs font-bold cursor-pointer">Cerrar ✕</button>
+            </div>
+          </div>
+          <div id="wa-sim-popup-scroll" class="flex-1 overflow-y-auto p-5 space-y-3 bg-crema/40"></div>
+          <form onsubmit="sendWaSimMessage(event, 'wa-sim-popup-input')" class="p-4 bg-white border-t border-arena flex gap-2">
+            <input type="text" id="wa-sim-popup-input" placeholder="Escribe un mensaje como clienta..." class="flex-1 px-4 py-3 rounded-xl border border-arena bg-crema text-sm outline-none focus:border-emerald-500" />
+            <button type="submit" class="px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm cursor-pointer">Enviar</button>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      window._waRenderSimMessages();
+      const inp = document.getElementById('wa-sim-popup-input');
+      if (inp) inp.focus();
+    };
+
+    window._waRenderSimMessages = () => {
+      const msgs = (window._waSimMsgs || []).slice(-50);
+      const html = msgs.length
+        ? msgs.map(m => `<div class="p-3.5 rounded-2xl whitespace-pre-line leading-relaxed ${m.from==='user'?'bg-emerald-100 text-emerald-950 ml-12 text-right':'bg-white border border-arena text-tinta mr-12 shadow-sm'}"><div class="text-[13.5px]">${esc(m.text)}</div>${m.meta?`<div class="text-[10px] text-tintaSuave mt-1">${esc(m.meta)}</div>`:''}</div>`).join('')
+        : '<div class="text-xs text-tintaSuave p-2">Prueba escribiendo: <i>"hola"</i>, <i>"info de cejas"</i>, <i>"I want to book lashes"</i> o <i>"quiero hablar con una asesora"</i>.</div>';
+      let updated = false;
+      ['wa-sim-scroll', 'wa-sim-popup-scroll'].forEach(id => {
+        const box = document.getElementById(id);
+        if (box) { box.innerHTML = html; box.scrollTop = box.scrollHeight; updated = true; }
+      });
+      return updated;
+    };
+
+    window.clearWaSim = () => { window._waSimMsgs = []; if (!window._waRenderSimMessages()) render(); };
+
+    window._waAgentConfigCard = () => {
+      const wa = state.config.whatsappAgent || {};
+      const msgs = (window._waSimMsgs || []).slice(-30);
+      return `
+      <div class="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-4 space-y-3 text-xs mt-4">
+        <form onsubmit="saveWaAgentConfig(event)" class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div><b class="text-sm text-emerald-950 block">💬 Agente de WhatsApp Business (ag-3 · MS-CHAT-201)</b><span class="text-[11px] text-emerald-900/75">Conectado al mismo catálogo de precios, promos y cursos. Nunca pongas tokens de Meta ni Gemini aquí.</span></div>
+            ${window._statusBar(window.getWaStatus(), 'setWaStatus')}
+          </div>
+          <div class="grid sm:grid-cols-2 gap-2">
+            <div><label class="block text-[10px] font-bold mb-1">URL del Worker WhatsApp (Cloudflare)</label><input type="url" id="cfg-wa-proxy" value="${esc(wa.proxyUrl||'')}" placeholder="https://wa-meraki.tu-subdominio.workers.dev" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white font-mono text-[11px]" /></div>
+            <div><label class="block text-[10px] font-bold mb-1">Nombre del bot</label><input type="text" id="cfg-wa-botname" value="${esc(wa.botName||'Mera · Asistente Meraki')}" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white" /></div>
+          </div>
+          <div><label class="block text-[10px] font-bold mb-1">Reglas / tono extra (dirección, horarios, anticipos)</label><input type="text" id="cfg-wa-rules" value="${esc(wa.customInstructions||'')}" placeholder="Ej. Lun-Sáb 9am-7pm · Ciudad Juárez · Para citas grandes sugerir anticipo" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white" /></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer">Guardar Agente WhatsApp y Publicar</button>
+            <button type="button" onclick="clearWaSim()" class="px-3 py-2 rounded-xl border border-emerald-300 bg-white text-emerald-900 font-bold cursor-pointer">Limpiar prueba</button>
+          </div>
+        </form>
+        <div class="bg-white border border-emerald-200 rounded-xl p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <b class="text-xs text-emerald-950">Simulador en vivo (${wa.proxyUrl ? 'Worker + IA' : 'catálogo local'})</b>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="setWaSimClientMode('new')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${window._waSimClientMode==='new'?'bg-emerald-700 text-white':'bg-crema text-tintaSuave border border-arena'}">Cliente nuevo</button>
+              <button type="button" onclick="setWaSimClientMode('returning')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${window._waSimClientMode==='returning'?'bg-indigo-700 text-white':'bg-crema text-tintaSuave border border-arena'}">Recurrente</button>
+              ${window._waSimClientMode==='returning'?`<input type="text" value="${esc(window._waSimClientName||'')}" oninput="setWaSimClientName(this.value)" placeholder="Nombre (ej. Ana)" class="px-2 py-1 rounded-lg border border-arena bg-white text-[10px] w-28" />`:''}
+              <button type="button" onclick="openWaSimPopup()" class="px-2.5 py-1 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-900 text-[10px] font-bold cursor-pointer">⤢ Abrir en pop-up</button>
+            </div>
+          </div>
+          <div id="wa-sim-scroll" style="height:560px;min-height:480px;resize:vertical;" class="space-y-3 overflow-y-auto p-4 bg-crema/40 rounded-2xl border border-emerald-200">
+            ${msgs.length ? msgs.map(m => `<div class="p-3.5 rounded-2xl whitespace-pre-line leading-relaxed ${m.from==='user'?'bg-emerald-100 text-emerald-950 ml-12 text-right':'bg-white border border-arena text-tinta mr-12 shadow-sm'}"><div class="text-[13.5px]">${esc(m.text)}</div>${m.meta?`<div class="text-[10px] text-tintaSuave mt-1">${esc(m.meta)}</div>`:''}</div>`).join('') : '<div class="text-xs text-tintaSuave p-2">Prueba escribiendo: <i>"hola"</i>, <i>"info de cejas"</i>, <i>"I want to book lashes"</i> o <i>"quiero hablar con una asesora"</i>.</div>'}
+          </div>
+          <form onsubmit="sendWaSimMessage(event)" class="flex gap-2">
+            <input type="text" id="wa-sim-input" placeholder="Escribe un mensaje como clienta..." class="flex-1 px-4 py-3 rounded-xl border border-arena bg-crema text-sm outline-none focus:border-emerald-500" />
+            <button type="submit" class="px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm cursor-pointer">Enviar</button>
+          </form>
+        </div>
+      </div>`;
+    };
+
     window._codiConfigCard = () => `
       <form onsubmit="saveCodiConfig(event)" class="bg-indigo-50/60 border border-indigo-200 rounded-2xl p-4 space-y-3 text-xs mt-4">
         <div class="flex items-center justify-between gap-2">
           <div><b class="text-sm text-indigo-950 block">📲 Pagos CoDi con pey (docs.pey.mx)</b><span class="text-[11px] text-indigo-900/75">Pega solo la URL de tu Worker Cloudflare (nunca pongas tu API Key en HTML).</span></div>
-          <label class="flex items-center gap-1.5 font-bold text-indigo-950 cursor-pointer"><input type="checkbox" id="cfg-codi-enabled" ${state.config.codiEnabled?'checked':''} /> Activo</label>
+          ${window._statusBar(window.getCodiStatus(), 'setCodiStatus')}
         </div>
         <div class="grid sm:grid-cols-3 gap-2">
           <div class="sm:col-span-2"><label class="block text-[10px] font-bold mb-1">URL del Proxy Worker (pey)</label><input type="url" id="cfg-codi-proxy" value="${esc(state.config.codiProxyUrl||'')}" placeholder="https://tu-worker.workers.dev" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white font-mono text-[11px]" /></div>

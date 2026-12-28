@@ -873,6 +873,9 @@
       if (!st.config.trackingPixels || typeof st.config.trackingPixels !== 'object') {
         st.config.trackingPixels = { metaPixelId: '', ga4Id: '', gtmId: '', tiktokPixelId: '' };
       }
+      if (!st.config.socialLinks || typeof st.config.socialLinks !== 'object') {
+        st.config.socialLinks = { facebook: '', instagram: '', pinterest: '', tiktok: '' };
+      }
       if (Array.isArray(st.webPromos)) {
         st.webPromos = st.webPromos.map(p => ({ actionType: p.actionType || 'agendar', ...p }));
       }
@@ -972,6 +975,7 @@
           schemaVersion: SCHEMA_VERSION,
           codiConfig: { enabled: Boolean(st.config.codiEnabled), proxyUrl: st.config.codiProxyUrl || '', depositPct: Number(st.config.codiDepositPct || 0) },
           trackingPixels: st.config.trackingPixels || {},
+          socialLinks: st.config.socialLinks || { facebook:'', instagram:'', pinterest:'', tiktok:'' },
           publicWebUrl: st.config.publicWebUrl || DEFAULT_PUBLIC_WEB
         }));
 
@@ -1186,7 +1190,8 @@
         hotmartCourses: state.hotmartCourses || [],
         inPersonCourses: state.inPersonCourses || [],
         codiConfig: { enabled: Boolean(state.config.codiEnabled), proxyUrl: state.config.codiProxyUrl || '', depositPct: Number(state.config.codiDepositPct || 0) },
-        trackingPixels: state.config.trackingPixels || {}
+        trackingPixels: state.config.trackingPixels || {},
+        socialLinks: state.config.socialLinks || { facebook:'', instagram:'', pinterest:'', tiktok:'' }
       };
       try {
         await fetch(url, {
@@ -2337,6 +2342,25 @@ Redes: @merakistudiojrz`;
       const webInp = document.getElementById('cfg-web');
       if (webInp && webInp.value.trim()) state.config.publicWebUrl = webInp.value.trim();
       saveState(); showToast('Parámetros guardados'); render();
+    };
+    window.saveSocialLinks = e => {
+      e.preventDefault();
+      const norm = v => {
+        const s = String(v || '').trim();
+        if (!s) return '';
+        return /^https?:\/\//i.test(s) ? s : 'https://' + s.replace(/^\/+/, '');
+      };
+      state.config.socialLinks = {
+        facebook: norm(document.getElementById('cfg-soc-fb')?.value),
+        instagram: norm(document.getElementById('cfg-soc-ig')?.value),
+        pinterest: norm(document.getElementById('cfg-soc-pin')?.value),
+        tiktok: norm(document.getElementById('cfg-soc-tt')?.value)
+      };
+      logActivity('config_updated', 'Enlaces de redes sociales actualizados');
+      saveState();
+      syncWithGoogle(true);
+      showToast('Redes sociales guardadas y publicadas en index.html');
+      render();
     };
     window.setEmpViewTab = t => { empViewTab = t; render(); };
     window.addEmp = e => {
@@ -3513,6 +3537,21 @@ Redes: @merakistudiojrz`;
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-vino text-white font-extrabold cursor-pointer">Guardar</button>
               </form>
             </div>
+          </div>
+
+          <div class="bg-[#fffdfb] rounded-3xl p-6 border border-arena shadow-tarjeta space-y-3 text-xs">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-widest text-vino">Publicación en index.html</span>
+              <h3 class="font-editorial text-xl font-bold">Redes Sociales de Meraki Studio</h3>
+              <p class="text-[11px] text-tintaSuave">Pega los enlaces completos de cada red. En la página solo se muestran los iconos con enlace directo (si dejas una vacía, queda inactiva para no abrir enlaces rotos).</p>
+            </div>
+            <form onsubmit="saveSocialLinks(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+              <div><label class="block font-bold mb-1">Facebook</label><input type="text" id="cfg-soc-fb" value="${esc((state.config.socialLinks||{}).facebook||'')}" placeholder="https://www.facebook.com/..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-mono text-[11px]" /></div>
+              <div><label class="block font-bold mb-1">Instagram</label><input type="text" id="cfg-soc-ig" value="${esc((state.config.socialLinks||{}).instagram||'')}" placeholder="https://www.instagram.com/..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-mono text-[11px]" /></div>
+              <div><label class="block font-bold mb-1">Pinterest</label><input type="text" id="cfg-soc-pin" value="${esc((state.config.socialLinks||{}).pinterest||'')}" placeholder="https://www.pinterest.com/..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-mono text-[11px]" /></div>
+              <div><label class="block font-bold mb-1">TikTok</label><input type="text" id="cfg-soc-tt" value="${esc((state.config.socialLinks||{}).tiktok||'')}" placeholder="https://www.tiktok.com/@..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-mono text-[11px]" /></div>
+              <div class="sm:col-span-2 lg:col-span-4"><button type="submit" class="px-6 py-2.5 rounded-xl bg-vino hover:bg-vinoOscuro text-white font-extrabold cursor-pointer">Guardar Redes y Publicar en index.html</button></div>
+            </form>
           </div>
 
           <div class="bg-[#fffdfb] rounded-3xl p-6 border border-arena shadow-tarjeta space-y-4">

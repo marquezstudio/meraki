@@ -148,7 +148,7 @@
     const empHasRole = (e, r) => getEmpRoles(e).includes(r);
     const getEmpMaxLevel = e => getEmpRoles(e).reduce((m, r) => Math.max(m, ROLES[r]?.level || 0), 0);
     const DEFAULT_PUBLIC_WEB = 'https://marquezstudio.github.io/meraki/';
-    const SCHEMA_VERSION = 4;
+    const SCHEMA_VERSION = 5;
     const MERAKI_LOGO_URL = 'https://i.ibb.co/Hv73Kcm/meraki-logo.webp';
     const SEYTU_LOGO_URL = 'https://cdn.omnilife.com/public/uploads/images/portal/pages/omnilife/fortalecer-negocio/seytu-mini.png';
     const OMNILIFE_LOGO_URL = 'https://cdn.omnilife.com/public/uploads/images/portal/pages/omnilife/fortalecer-negocio/omnilife-mini.png';
@@ -876,8 +876,28 @@
       if (!st.config.socialLinks || typeof st.config.socialLinks !== 'object') {
         st.config.socialLinks = { facebook: '', instagram: '', pinterest: '', tiktok: '' };
       }
+      if (!st.config.paymentLinks || typeof st.config.paymentLinks !== 'object') {
+        st.config.paymentLinks = {
+          mercadoPagoUrl: '', stripeUrl: '', paypalUrl: '', conektaUrl: '', clipUrl: '',
+          customLabel: '', customUrl: '',
+          cashNote: 'Efectivo y terminal disponibles directamente en Meraki Studio.'
+        };
+      }
+      if (!Array.isArray(st.avisosCaja)) st.avisosCaja = [];
       if (Array.isArray(st.webPromos)) {
-        st.webPromos = st.webPromos.map(p => ({ actionType: p.actionType || 'agendar', ...p }));
+        st.webPromos = st.webPromos.map(p => ({
+          actionType: p.actionType || 'agendar',
+          chargeEnabled: p.chargeEnabled !== undefined ? Boolean(p.chargeEnabled) : (p.actionType === 'comprar'),
+          paymentUrl: p.paymentUrl || '',
+          ...p
+        }));
+      }
+      if (Array.isArray(st.inPersonCourses)) {
+        st.inPersonCourses = st.inPersonCourses.map(c => ({
+          chargeEnabled: c.chargeEnabled !== undefined ? Boolean(c.chargeEnabled) : true,
+          paymentUrl: c.paymentUrl || '',
+          ...c
+        }));
       }
       if (Array.isArray(st.courseEnrollments)) {
         st.courseEnrollments = st.courseEnrollments.map(en => {
@@ -965,17 +985,24 @@
             id:p.id, title:p.title, tag:p.tag, description:p.description, price:Number(p.price||0),
             originalPrice:Number(p.originalPrice||0), imageUrl:p.imageUrl||'', expiresAt:p.expiresAt||'',
             durationDays:Number(p.durationDays||0), promoType:p.promoType||'free',
-            serviceIds:p.serviceIds||[], serviceNames:p.serviceNames||[], actionType:p.actionType||'agendar', active:isValidPromo(p)
+            serviceIds:p.serviceIds||[], serviceNames:p.serviceNames||[], actionType:p.actionType||'agendar',
+            chargeEnabled: Boolean(p.chargeEnabled || p.actionType === 'comprar'), paymentUrl: p.paymentUrl || '',
+            active:isValidPromo(p)
           })),
           pausedCourseIds: st.pausedCourseIds || [],
           removedCourseIds: [],
           hotmartCourses: st.hotmartCourses || [],
-          inPersonCourses: st.inPersonCourses || [],
+          inPersonCourses: (st.inPersonCourses || []).map(c => ({
+            ...c,
+            chargeEnabled: c.chargeEnabled !== undefined ? Boolean(c.chargeEnabled) : true,
+            paymentUrl: c.paymentUrl || ''
+          })),
           branches: (st.branches || []).filter(br => br.active !== false),
           schemaVersion: SCHEMA_VERSION,
           codiConfig: { enabled: Boolean(st.config.codiEnabled), proxyUrl: st.config.codiProxyUrl || '', depositPct: Number(st.config.codiDepositPct || 0) },
           trackingPixels: st.config.trackingPixels || {},
           socialLinks: st.config.socialLinks || { facebook:'', instagram:'', pinterest:'', tiktok:'' },
+          paymentLinks: st.config.paymentLinks || {},
           publicWebUrl: st.config.publicWebUrl || DEFAULT_PUBLIC_WEB
         }));
 
@@ -1184,14 +1211,21 @@
         pubs: promos.filter(p => p.active !== false && (!p.expiresAt || todayStr() <= p.expiresAt)).map(p => ({
           id:p.id, titulo:p.title, etiqueta:p.tag||'Especial', descripcion:p.description||'', precio:Number(p.price||0),
           precioOriginal:Number(p.originalPrice||0), imagen:p.imageUrl||'', vence:p.expiresAt||'',
-          tipo:p.promoType||'free', tipoAccion:p.actionType||'agendar', servicios:p.serviceNames||[], estado:'ACTIVO'
+          tipo:p.promoType||'free', tipoAccion:p.actionType||'agendar',
+          chargeEnabled: Boolean(p.chargeEnabled || p.actionType === 'comprar'), paymentUrl: p.paymentUrl || '',
+          servicios:p.serviceNames||[], estado:'ACTIVO'
         })),
         pausedCourseIds: state.pausedCourseIds || [],
         hotmartCourses: state.hotmartCourses || [],
-        inPersonCourses: state.inPersonCourses || [],
+        inPersonCourses: (state.inPersonCourses || []).map(c => ({
+          ...c,
+          chargeEnabled: c.chargeEnabled !== undefined ? Boolean(c.chargeEnabled) : true,
+          paymentUrl: c.paymentUrl || ''
+        })),
         codiConfig: { enabled: Boolean(state.config.codiEnabled), proxyUrl: state.config.codiProxyUrl || '', depositPct: Number(state.config.codiDepositPct || 0) },
         trackingPixels: state.config.trackingPixels || {},
-        socialLinks: state.config.socialLinks || { facebook:'', instagram:'', pinterest:'', tiktok:'' }
+        socialLinks: state.config.socialLinks || { facebook:'', instagram:'', pinterest:'', tiktok:'' },
+        paymentLinks: state.config.paymentLinks || {}
       };
       try {
         await fetch(url, {
@@ -1326,6 +1360,7 @@
             state.codiPayments = data.codiPayments;
           }
           mergeWebCourseEnrollments(data.inscripcionesWeb || []);
+          mergeAvisosCaja(data.avisosCaja || []);
           saveState(state, true);
           render();
           if (!silent) showToast(`☁️ Datos descargados (${targetEnv === 'LIVE' ? 'EN VIVO' : 'DEMO'})${webImp ? ` · +${webImp} cita(s) web` : ''}`);
@@ -1336,7 +1371,8 @@
             state.codiPayments = data.codiPayments;
           }
           const enrImp = mergeWebCourseEnrollments(data.inscripcionesWeb || []);
-          if (webImp > 0 || enrImp > 0) render();
+          const avImp = mergeAvisosCaja(data.avisosCaja || []);
+          if (webImp > 0 || enrImp > 0 || avImp > 0) render();
         }
         if (btn) btn.textContent = `☁️ Sync ${nowTime()}`;
       } catch {
@@ -2270,6 +2306,8 @@ Redes: @merakistudiojrz`;
         serviceNames,
         durationDays: days,
         expiresAt,
+        chargeEnabled: Boolean(document.getElementById('wp-charge')?.checked),
+        paymentUrl: (document.getElementById('wp-payurl')?.value || '').trim(),
         imageUrl: (document.getElementById('wp-img')?.value || '').trim(),
         description: document.getElementById('wp-d').value.trim() || (serviceNames.length ? `Incluye: ${serviceNames.join(' + ')}.` : ''),
         active: true,
@@ -2361,6 +2399,101 @@ Redes: @merakistudiojrz`;
       syncWithGoogle(true);
       showToast('Redes sociales guardadas y publicadas en index.html');
       render();
+    };
+    window.savePaymentLinks = e => {
+      e.preventDefault();
+      const norm = v => {
+        const s = String(v || '').trim();
+        if (!s) return '';
+        return /^https?:\/\//i.test(s) ? s : 'https://' + s.replace(/^\/+/, '');
+      };
+      state.config.paymentLinks = {
+        mercadoPagoUrl: norm(document.getElementById('cfg-pay-mp')?.value),
+        stripeUrl: norm(document.getElementById('cfg-pay-stripe')?.value),
+        paypalUrl: norm(document.getElementById('cfg-pay-pp')?.value),
+        conektaUrl: norm(document.getElementById('cfg-pay-conekta')?.value),
+        clipUrl: norm(document.getElementById('cfg-pay-clip')?.value),
+        customLabel: (document.getElementById('cfg-pay-clabel')?.value || '').trim(),
+        customUrl: norm(document.getElementById('cfg-pay-curl')?.value),
+        cashNote: (document.getElementById('cfg-pay-cash')?.value || '').trim() || 'Efectivo y terminal disponibles directamente en Meraki Studio.'
+      };
+      logActivity('config_updated', 'Enlaces finales de pasarelas de pago actualizados');
+      saveState();
+      syncWithGoogle(true);
+      showToast('Pasarelas de pago guardadas y publicadas en index.html');
+      render();
+    };
+    function mergeAvisosCaja(incoming) {
+      if (!Array.isArray(incoming) || !incoming.length) return 0;
+      if (!Array.isArray(state.avisosCaja)) state.avisosCaja = [];
+      const map = {};
+      state.avisosCaja.forEach(a => { if (a && a.aviso_id) map[a.aviso_id] = a; });
+      let added = 0;
+      incoming.forEach(a => {
+        if (!a || !a.aviso_id) return;
+        const prev = map[a.aviso_id];
+        if (!prev) { map[a.aviso_id] = a; added++; }
+        else if (prev.estado !== 'ATENDIDO') { map[a.aviso_id] = a; }
+      });
+      state.avisosCaja = Object.values(map).sort((x, y) => String(y.creado_en || '').localeCompare(String(x.creado_en || ''))).slice(0, 200);
+      return added;
+    }
+    window.markNoticeRead = async avisoId => {
+      const a = (state.avisosCaja || []).find(x => x.aviso_id === avisoId);
+      if (a) a.estado = 'ATENDIDO';
+      saveState(state, true);
+      const url = (state.config.webappUrl || DEFAULT_APPS_SCRIPT).trim();
+      if (url) {
+        try {
+          fetch(url, {
+            method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'mark_notice_read', aviso_id: avisoId, estado: 'ATENDIDO' })
+          });
+        } catch {}
+      }
+      openAvisosCajaModal();
+      render();
+    };
+    window.openAvisosCajaModal = () => {
+      const list = Array.isArray(state.avisosCaja) ? state.avisosCaja : [];
+      const labelMap = {
+        CITA_NUEVA: '📅 Cita nueva',
+        PAGO_CONFIRMADO: '✅ Pago confirmado',
+        INTENTO_PAGO_WEB: '💳 Clic en Cobro Web',
+        INSCRIPCION_CLASE: '🎓 Inscripción clase',
+        RESERVA_OFERTA: '🏷️ Reserva oferta',
+        LISTA_ESPERA: '⏳ Lista de espera'
+      };
+      openModal(`
+        <div class="space-y-3 text-xs">
+          <div class="flex justify-between items-center gap-2">
+            <div>
+              <h3 class="font-editorial text-2xl font-bold text-tinta">Avisos a Caja &amp; Dirección</h3>
+              <p class="text-[11px] text-tintaSuave">Citas, inscripciones a clases y pagos web en tiempo real.</p>
+            </div>
+            <button type="button" onclick="syncWithGoogle(false)" class="px-3 py-1.5 rounded-full bg-bosque/10 text-bosqueOscuro font-bold cursor-pointer">🔄 Refrescar</button>
+          </div>
+          <div class="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
+            ${!list.length ? '<div class="p-4 rounded-2xl bg-crema border border-arena text-center text-tintaSuave">Sin avisos recientes.</div>' : list.map(a => {
+              const unread = String(a.estado || 'NUEVO').toUpperCase() !== 'ATENDIDO';
+              return `<div class="p-3 rounded-2xl border ${unread ? 'border-vino/50 bg-vinoClaro/25' : 'border-arena bg-crema/60 opacity-80'} space-y-1">
+                <div class="flex justify-between items-start gap-2">
+                  <b class="text-tinta">${esc(labelMap[a.tipo] || a.tipo || 'Aviso')}</b>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${unread ? 'bg-vino text-white' : 'bg-arena text-tinta'}">${unread ? 'NUEVO' : 'ATENDIDO'}</span>
+                </div>
+                <div class="text-tinta"><b>${esc(a.cliente_nombre || 'Clienta web')}</b> ${a.cliente_telefono ? `· ${esc(a.cliente_telefono)}` : ''} ${a.folio ? `· Folio <code>${esc(a.folio)}</code>` : ''}</div>
+                <div class="text-tintaSuave">${esc(a.concepto || '')} ${Number(a.monto) > 0 ? `· <b class="text-vino">${fmtMXN(a.monto)}</b>` : ''} ${a.metodo_pago ? `· ${esc(a.metodo_pago)}` : ''}</div>
+                ${a.nota ? `<div class="text-[11px] italic text-tintaSuave">${esc(a.nota)}</div>` : ''}
+                <div class="flex justify-between items-center pt-1">
+                  <span class="text-[10px] text-tintaSuave">${esc(String(a.creado_en || '').replace('T',' ').slice(0,16))}</span>
+                  ${unread ? `<button type="button" onclick="markNoticeRead('${esc(a.aviso_id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold cursor-pointer">Marcar atendido</button>` : ''}
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+          <button type="button" onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-cremaSuave font-bold cursor-pointer">Cerrar</button>
+        </div>
+      `);
     };
     window.setEmpViewTab = t => { empViewTab = t; render(); };
     window.addEmp = e => {
@@ -2558,7 +2691,78 @@ Redes: @merakistudiojrz`;
       if (!ok) return showToast('PIN no autorizado para eliminar', 'error');
       const c = state.clients.find(x => x.id === id);
       state.clients = state.clients.filter(x => x.id !== id);
-      saveState(); closeModal(); showToast(`Clienta ${c?.name || ''} eliminada`, 'info'); render();
+      saveState();
+      const waUrl = (state.config.webappUrl || DEFAULT_APPS_SCRIPT).trim();
+      if (waUrl) {
+        try {
+          fetch(waUrl, {
+            method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'delete_client', clientId: id })
+          });
+        } catch {}
+      }
+      closeModal(); showToast(`Clienta ${c?.name || ''} eliminada`, 'info'); render();
+    };
+    window.openClientProfileModal = id => {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      const nm = String(c.name || '').trim().toLowerCase();
+      const ph = String(c.phone || '').replace(/\D+/g, '');
+      const appts = (state.appointments || []).filter(a =>
+        a.clientId === c.id || (nm && String(a.clientName || '').trim().toLowerCase() === nm) ||
+        (ph && ph.length >= 7 && String(a.clientPhone || '').replace(/\D+/g, '').includes(ph.slice(-7)))
+      ).slice(0, 12);
+      const sales = (state.sales || []).filter(s =>
+        s.clientId === c.id || (nm && String(s.clientName || '').trim().toLowerCase() === nm)
+      ).slice(0, 12);
+      const spent = sales.reduce((acc, s) => acc + Number(s.totalMXN || 0), 0);
+      openModal(`
+        <div class="space-y-3 text-xs">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-widest text-vino">Perfil de Clienta</span>
+              <h3 class="font-editorial text-2xl font-bold text-tinta">${esc(c.name)}</h3>
+              <p class="text-[11px] text-tintaSuave">Total gastado: <b class="text-vino">${fmtMXN(spent)}</b> · Sellos: <b>${c.stamps||0}/5 ★</b></p>
+            </div>
+            <button type="button" onclick="askDeleteCRM('${c.id}')" class="px-2.5 py-1 rounded-lg bg-vinoClaro text-vino font-bold cursor-pointer">🗑 Borrar</button>
+          </div>
+          <form onsubmit="saveClientEdit(event,'${c.id}')" class="space-y-2 p-3 rounded-2xl bg-crema border border-arena">
+            <input type="text" id="ecrm-n" required value="${esc(c.name)}" placeholder="Nombre completo *" class="w-full px-3 py-2 rounded-xl border border-arena bg-white font-bold" />
+            <div class="grid grid-cols-2 gap-2">
+              <input type="tel" id="ecrm-p" value="${esc(c.phone||'')}" placeholder="Teléfono / WhatsApp" class="px-3 py-2 rounded-xl border border-arena bg-white" />
+              <input type="email" id="ecrm-e" value="${esc(c.email||'')}" placeholder="Correo electrónico" class="px-3 py-2 rounded-xl border border-arena bg-white" />
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="font-bold text-tintaSuave">Sellos Royalty:</label>
+              <input type="number" id="ecrm-s" min="0" max="5" value="${c.stamps||0}" class="w-16 px-2 py-1 rounded-lg border border-arena bg-white font-bold text-center" />
+            </div>
+            <textarea id="ecrm-o" rows="2" placeholder="Notas, alergias, tonos..." class="w-full px-3 py-2 rounded-xl border border-arena bg-white">${esc(c.notes||'')}</textarea>
+            <button type="submit" class="w-full py-2 rounded-xl bg-vino hover:bg-vinoOscuro text-white font-extrabold cursor-pointer">Guardar Cambios</button>
+          </form>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto">
+            <div class="p-2.5 rounded-2xl bg-crema/70 border border-arena space-y-1">
+              <b class="block text-[11px] uppercase text-tintaSuave">📅 Citas (${appts.length})</b>
+              ${!appts.length ? '<p class="text-[11px] text-tintaSuave">Sin citas registradas.</p>' : appts.map(a => `<div class="p-1.5 rounded-lg bg-white border border-arena text-[10px]"><b>${esc(a.date||'')} ${esc(a.time||'')}</b> · ${esc(a.status||'')}<br>${esc((a.items||[]).map(i=>i.serviceName||i.name).join(', ')||a.notes||'')}</div>`).join('')}
+            </div>
+            <div class="p-2.5 rounded-2xl bg-crema/70 border border-arena space-y-1">
+              <b class="block text-[11px] uppercase text-tintaSuave">💳 Pagos / Ventas (${sales.length})</b>
+              ${!sales.length ? '<p class="text-[11px] text-tintaSuave">Sin ventas registradas.</p>' : sales.map(s => `<div class="p-1.5 rounded-lg bg-white border border-arena text-[10px]"><b>${fmtMXN(s.totalMXN||0)}</b> · ${esc(s.paymentMethod||'')}<br><span class="text-tintaSuave">${esc(s.date||'')} · Folio ${esc(s.id||'')}</span></div>`).join('')}
+            </div>
+          </div>
+          <button type="button" onclick="closeModal()" class="w-full py-2 rounded-xl bg-cremaSuave font-bold cursor-pointer">Cerrar</button>
+        </div>
+      `);
+    };
+    window.saveClientEdit = (e, id) => {
+      e.preventDefault();
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      c.name = (document.getElementById('ecrm-n')?.value || '').trim() || c.name;
+      c.phone = (document.getElementById('ecrm-p')?.value || '').trim();
+      c.email = (document.getElementById('ecrm-e')?.value || '').trim();
+      c.stamps = Math.max(0, Math.min(5, Number(document.getElementById('ecrm-s')?.value) || 0));
+      c.notes = (document.getElementById('ecrm-o')?.value || '').trim();
+      saveState(); syncWithGoogle(true); closeModal(); showToast('Perfil de clienta actualizado'); render();
     };
     window.exportSAT = () => {
       const h = ['Folio','Fecha','Hora','Clienta','Conceptos','Forma_Pago','Moneda','TC','Subtotal','IVA','Propina','Total_MXN','Cajero'];
@@ -2705,6 +2909,7 @@ Redes: @merakistudiojrz`;
               </div>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
+              ${lvl >= 2 ? (() => { const un=(state.avisosCaja||[]).filter(a=>String(a.estado||'NUEVO').toUpperCase()!=='ATENDIDO').length; return `<button type="button" onclick="openAvisosCajaModal()" class="px-3 py-1.5 rounded-full ${un?'bg-vino text-white':'bg-cremaSuave text-tinta border border-arena'} text-xs font-bold cursor-pointer">🔔 Avisos${un?` (${un})`:''}</button>`; })() : ''}
               ${lvl >= 3 ? `<button type="button" id="header-sync-btn" onclick="syncWithGoogle(false)" class="px-3 py-1.5 rounded-full bg-bosque/10 hover:bg-bosque/20 border border-bosque/30 text-bosqueOscuro text-xs font-bold cursor-pointer">☁️ Sync Google</button>` : ''}
               <div class="text-right px-2">
                 <div class="text-xs font-extrabold text-tinta">${esc(currentUser.name)}</div>
@@ -3168,7 +3373,7 @@ Redes: @merakistudiojrz`;
               ${state.clients.map(c=>`
                 <div class="p-4 rounded-2xl border border-arena bg-crema/70 text-xs space-y-1.5">
                   <div class="flex justify-between items-center"><b>${esc(c.name)}</b><div class="flex items-center gap-1"><button type="button" onclick="adjStamp('${c.id}',-1)" class="w-6 h-6 rounded bg-white border font-bold cursor-pointer">-</button><span class="px-2 py-0.5 rounded-full bg-vinoClaro text-vino font-bold">${c.stamps}/5 ★</span><button type="button" onclick="adjStamp('${c.id}',1)" class="w-6 h-6 rounded bg-white border font-bold cursor-pointer">+</button></div></div>
-                  <div class="flex justify-between items-center text-tintaSuave"><span>${esc(c.phone||'Sin tel.')} · ${c.totalVisits||0} visitas</span><button type="button" onclick="askDeleteCRM('${c.id}')" class="px-2 py-0.5 rounded-lg bg-vinoClaro text-vino hover:bg-vino hover:text-white text-[10px] font-bold cursor-pointer">Eliminar</button></div>
+                  <div class="flex justify-between items-center text-tintaSuave gap-1"><span>${esc(c.phone||'Sin tel.')} · ${c.totalVisits||0} visitas</span><div class="flex gap-1"><button type="button" onclick="openClientProfileModal('${c.id}')" class="px-2 py-0.5 rounded-lg bg-white border border-arena text-tinta hover:bg-cremaSuave text-[10px] font-bold cursor-pointer">Perfil / Editar</button><button type="button" onclick="askDeleteCRM('${c.id}')" class="px-2 py-0.5 rounded-lg bg-vinoClaro text-vino hover:bg-vino hover:text-white text-[10px] font-bold cursor-pointer">Eliminar</button></div></div>
                   ${c.notes?`<div class="bg-white p-2 rounded-xl border border-arena text-[11px]">${esc(c.notes)}</div>`:''}
                 </div>
               `).join('')}
@@ -3429,6 +3634,8 @@ Redes: @merakistudiojrz`;
                     <option value="comprar">🛒 Comprar (para productos / promos)</option>
                   </select>
                 </div>
+                <label class="flex items-center gap-2 text-[11px] font-bold text-tinta cursor-pointer"><input type="checkbox" id="wp-charge" checked /> Mostrar botón <b>💳 Cobrar en web</b></label>
+                <input type="url" id="wp-payurl" placeholder="Link directo de cobro (opcional; si lo dejas vacío usa los links del Dueño)" class="w-full px-3 py-2 rounded-xl border bg-white font-mono text-[11px]" />
                 <input type="url" id="wp-img" placeholder="Enlace de imagen (URL opcional)" class="w-full px-3 py-2 rounded-xl border bg-white" />
                 <input type="text" id="wp-d" placeholder="Descripción..." class="w-full px-3 py-2 rounded-xl border bg-white" />
                 <button type="submit" class="w-full py-2 rounded-xl bg-vino text-white font-bold cursor-pointer">Publicar Oferta</button>
@@ -3454,6 +3661,8 @@ Redes: @merakistudiojrz`;
               <form onsubmit="addInPersonCourse(event)" class="p-3 rounded-2xl bg-cremaSuave border border-arena space-y-2">
                 <input type="text" id="ipc-t" required placeholder="Título curso presencial *" class="w-full px-3 py-2 rounded-xl border bg-white" />
                 <div class="grid grid-cols-2 gap-2"><input type="text" id="ipc-date" placeholder="Fecha / Horario" class="px-3 py-2 rounded-xl border bg-white" /><input type="number" id="ipc-price" placeholder="Precio MXN" class="px-3 py-2 rounded-xl border bg-white" /></div>
+                <label class="flex items-center gap-2 text-[11px] font-bold text-tinta cursor-pointer"><input type="checkbox" id="ipc-charge" checked /> Mostrar botón <b>💳 Pagar / Apartar en web</b></label>
+                <input type="url" id="ipc-payurl" placeholder="Link directo de cobro curso (opcional)" class="w-full px-3 py-2 rounded-xl border bg-white font-mono text-[11px]" />
                 <input type="url" id="ipc-img" placeholder="Enlace de imagen (URL opcional)" class="w-full px-3 py-2 rounded-xl border bg-white" />
                 <input type="text" id="ipc-desc" placeholder="Detalles / incluye..." class="w-full px-3 py-2 rounded-xl border bg-white" />
                 <button type="submit" class="w-full py-2 rounded-xl bg-tinta text-white font-bold cursor-pointer">+ Agregar Curso Presencial</button>
@@ -3551,6 +3760,25 @@ Redes: @merakistudiojrz`;
               <div><label class="block font-bold mb-1">Pinterest</label><input type="text" id="cfg-soc-pin" value="${esc((state.config.socialLinks||{}).pinterest||'')}" placeholder="https://www.pinterest.com/..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-mono text-[11px]" /></div>
               <div><label class="block font-bold mb-1">TikTok</label><input type="text" id="cfg-soc-tt" value="${esc((state.config.socialLinks||{}).tiktok||'')}" placeholder="https://www.tiktok.com/@..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-mono text-[11px]" /></div>
               <div class="sm:col-span-2 lg:col-span-4"><button type="submit" class="px-6 py-2.5 rounded-xl bg-vino hover:bg-vinoOscuro text-white font-extrabold cursor-pointer">Guardar Redes y Publicar en index.html</button></div>
+            </form>
+          </div>
+
+          <div class="bg-[#fffdfb] rounded-3xl p-6 border border-arena shadow-tarjeta space-y-3 text-xs">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-widest text-vino">Cobros en línea · Enlaces finales públicos</span>
+              <h3 class="font-editorial text-xl font-bold">Pasarelas de Pago Web (Citas, Ofertas y Clases)</h3>
+              <p class="text-[11px] text-tintaSuave">Pega únicamente tus <b>links públicos de cobro</b> (nunca API keys ni contraseñas). Las pasarelas que dejes vacías se ocultan automáticamente en <b>index.html</b>. Efectivo y terminal siguen presenciales en el estudio.</p>
+            </div>
+            <form onsubmit="savePaymentLinks(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
+              <div><label class="block font-bold mb-1">Mercado Pago (Link / Checkout Pro)</label><input type="text" id="cfg-pay-mp" value="${esc((state.config.paymentLinks||{}).mercadoPagoUrl||'')}" placeholder="https://mpago.la/..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-mono text-[11px]" /></div>
+              <div><label class="block font-bold mb-1">Stripe (Payment Link)</label><input type="text" id="cfg-pay-stripe" value="${esc((state.config.paymentLinks||{}).stripeUrl||'')}" placeholder="https://buy.stripe.com/..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-mono text-[11px]" /></div>
+              <div><label class="block font-bold mb-1">PayPal (PayPal.me / Link)</label><input type="text" id="cfg-pay-pp" value="${esc((state.config.paymentLinks||{}).paypalUrl||'')}" placeholder="https://paypal.me/..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-mono text-[11px]" /></div>
+              <div><label class="block font-bold mb-1">Conekta (Link de pago)</label><input type="text" id="cfg-pay-conekta" value="${esc((state.config.paymentLinks||{}).conektaUrl||'')}" placeholder="https://pay.conekta.com/..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-mono text-[11px]" /></div>
+              <div><label class="block font-bold mb-1">Clip (Link de pago)</label><input type="text" id="cfg-pay-clip" value="${esc((state.config.paymentLinks||{}).clipUrl||'')}" placeholder="https://pago.clip.mx/..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-mono text-[11px]" /></div>
+              <div><label class="block font-bold mb-1">Otro botón (Nombre)</label><input type="text" id="cfg-pay-clabel" value="${esc((state.config.paymentLinks||{}).customLabel||'')}" placeholder="Ej. Transferencia / Link" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema text-[11px]" /></div>
+              <div class="sm:col-span-2"><label class="block font-bold mb-1">Otro botón (URL)</label><input type="text" id="cfg-pay-curl" value="${esc((state.config.paymentLinks||{}).customUrl||'')}" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-mono text-[11px]" /></div>
+              <div><label class="block font-bold mb-1">Nota pago presencial</label><input type="text" id="cfg-pay-cash" value="${esc((state.config.paymentLinks||{}).cashNote||'Efectivo y terminal disponibles directamente en Meraki Studio.')}" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema text-[11px]" /></div>
+              <div class="sm:col-span-2 lg:col-span-3"><button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold cursor-pointer">Guardar Pasarelas y Publicar en index.html</button></div>
             </form>
           </div>
 
@@ -3953,6 +4181,7 @@ Redes: @merakistudiojrz`;
               </div>
               <div class="flex items-center gap-2">
                 ${(!isAdmin && !isOwner) ? `<span class="px-3 py-1 rounded-full text-[10px] font-extrabold ${inTurn?'bg-emerald-100 text-bosqueOscuro':'bg-vinoClaro text-vino'}">${inTurn?'● En Turno':'○ Sin Entrada'}</span>` : ''}
+                ${lvl >= 2 ? (() => { const un=(state.avisosCaja||[]).filter(a=>String(a.estado||'NUEVO').toUpperCase()!=='ATENDIDO').length; return `<button type="button" onclick="openAvisosCajaModal()" class="px-3.5 py-1.5 rounded-full ${un?'bg-vino text-white':'bg-cremaSuave text-tinta border border-arena'} text-xs font-bold cursor-pointer">🔔 Avisos${un?` (${un})`:''}</button>`; })() : ''}
                 ${lvl >= 3 ? `<button type="button" id="header-sync-btn" onclick="syncWithGoogle(false)" class="px-3.5 py-1.5 rounded-full bg-bosque/10 hover:bg-bosque/20 border border-bosque/30 text-bosqueOscuro text-xs font-bold cursor-pointer">☁️ Sync Google</button>` : ''}
                 <span class="hidden sm:inline-block px-3 py-1 rounded-full bg-tinta text-doradoSuave text-[10px] font-extrabold">${esc(currentUser.name)}</span>
               </div>
@@ -5172,6 +5401,8 @@ Redes: @merakistudiojrz`;
             <option value="agendar" ${(p.actionType||'agendar')==='agendar'?'selected':''}>📅 Agendar (para servicios)</option>
             <option value="comprar" ${p.actionType==='comprar'?'selected':''}>🛒 Comprar (para productos / promos)</option>
           </select>
+          <label class="flex items-center gap-2 text-[11px] font-bold cursor-pointer"><input type="checkbox" id="ep-charge" ${p.chargeEnabled||p.actionType==='comprar'?'checked':''} /> Mostrar botón <b>💳 Cobrar en web</b></label>
+          <input type="url" id="ep-payurl" value="${esc(p.paymentUrl||'')}" placeholder="Link directo de cobro (opcional)" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-mono text-[11px]" />
           <input type="url" id="ep-img" value="${esc(p.imageUrl||'')}" placeholder="URL imagen" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema" />
           <textarea id="ep-d" rows="2" placeholder="Descripción..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema">${esc(p.description||'')}</textarea>
           <div class="flex gap-2">
@@ -5189,6 +5420,8 @@ Redes: @merakistudiojrz`;
       p.price = parseFloat(document.getElementById('ep-p')?.value) || 0;
       p.tag = (document.getElementById('ep-g')?.value || '').trim();
       p.actionType = document.getElementById('ep-action')?.value || 'agendar';
+      p.chargeEnabled = Boolean(document.getElementById('ep-charge')?.checked);
+      p.paymentUrl = (document.getElementById('ep-payurl')?.value || '').trim();
       p.imageUrl = (document.getElementById('ep-img')?.value || '').trim();
       p.description = (document.getElementById('ep-d')?.value || '').trim();
       p.durationDays = days;
@@ -5208,6 +5441,8 @@ Redes: @merakistudiojrz`;
             <input type="text" id="ec-date" value="${esc(c.date||'')}" placeholder="Fecha / Horario" class="px-3 py-2 rounded-xl border border-arena bg-crema" />
             <input type="number" step="0.01" min="0" id="ec-price" value="${c.priceMXN||0}" placeholder="Precio MXN" class="px-3 py-2 rounded-xl border border-arena bg-crema font-bold" />
           </div>
+          <label class="flex items-center gap-2 text-[11px] font-bold cursor-pointer"><input type="checkbox" id="ec-charge" ${c.chargeEnabled!==false?'checked':''} /> Mostrar botón <b>💳 Pagar / Apartar en web</b></label>
+          <input type="url" id="ec-payurl" value="${esc(c.paymentUrl||'')}" placeholder="Link directo de cobro curso (opcional)" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema font-mono text-[11px]" />
           <input type="url" id="ec-img" value="${esc(c.imageUrl||'')}" placeholder="URL imagen" class="w-full px-3 py-2 rounded-xl border border-arena bg-crema" />
           <textarea id="ec-desc" rows="2" placeholder="Detalles / incluye..." class="w-full px-3 py-2 rounded-xl border border-arena bg-crema">${esc(c.description||'')}</textarea>
           <div class="flex gap-2">
@@ -5223,6 +5458,8 @@ Redes: @merakistudiojrz`;
       c.title = (document.getElementById('ec-t')?.value || '').trim() || c.title;
       c.date = (document.getElementById('ec-date')?.value || '').trim() || 'Próximamente';
       c.priceMXN = parseFloat(document.getElementById('ec-price')?.value) || 0;
+      c.chargeEnabled = Boolean(document.getElementById('ec-charge')?.checked);
+      c.paymentUrl = (document.getElementById('ec-payurl')?.value || '').trim();
       c.imageUrl = (document.getElementById('ec-img')?.value || '').trim();
       c.description = (document.getElementById('ec-desc')?.value || '').trim();
       saveState(); closeModal(); showToast('Curso actualizado'); render();
@@ -5299,6 +5536,8 @@ Redes: @merakistudiojrz`;
         title: document.getElementById('ipc-t').value.trim(),
         date: document.getElementById('ipc-date').value.trim() || 'Próximamente',
         priceMXN: parseFloat(document.getElementById('ipc-price').value) || 0,
+        chargeEnabled: Boolean(document.getElementById('ipc-charge')?.checked),
+        paymentUrl: (document.getElementById('ipc-payurl')?.value || '').trim(),
         imageUrl: document.getElementById('ipc-img').value.trim(),
         description: document.getElementById('ipc-desc').value.trim(),
         active: true

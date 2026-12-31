@@ -1797,6 +1797,9 @@
                 '<div class="flex items-center gap-2">' +
                 '<a href="https://wa.me/526567989207?text=' + wa + '" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full border border-tinta/25 text-tinta hover:bg-crema text-xs font-bold transition">Más info</a>' +
                 '<button type="button" onclick="openCourseEnrollWebModal(\'' + escapeHTML(c.id || '') + '\')" class="px-4 py-2 rounded-full bg-tinta hover:bg-vino text-white text-xs font-bold transition cursor-pointer">Apartar lugar</button>' +
+                ((c.chargeEnabled !== false && (Number(c.priceMXN) > 0 || c.paymentUrl))
+                  ? '<button type="button" onclick="openMerakiCheckoutModal(' + JSON.stringify({ kind: 'curso', id: c.id || '', title: c.title || 'Curso Presencial', amount: Number(c.priceMXN || 0), paymentUrl: c.paymentUrl || '' }).replace(/"/g, '&quot;') + ')" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition cursor-pointer">💳 Cobrar</button>'
+                  : '') +
                 '</div></div></article>'
               );
             }).join('');
@@ -1971,6 +1974,9 @@
                   originalPrice: Number(p.precioOriginal || p.originalPrice || 0),
                   expiresAt: p.vence || p.expiresAt || '',
                   serviceNames: Array.isArray(p.servicios) ? p.servicios : (Array.isArray(p.serviceNames) ? p.serviceNames : []),
+                  chargeEnabled: Boolean(p.chargeEnabled || p.tipoAccion === 'comprar'),
+                  paymentUrl: p.paymentUrl || '',
+                  actionType: p.tipoAccion || p.actionType || 'agendar',
                   imageUrl: p.imagen || p.imageUrl || ''
                 });
               }
@@ -2019,9 +2025,14 @@
                   '<span class="text-xl font-bold text-vino">' + formatPesos(off.price) + '</span>' +
                   '</div>'
                 : '<span class="text-xs font-bold text-vino">Meraki Studio</span>') +
-              ((off.actionType === 'comprar' || off.tipoAccion === 'comprar')
-                ? '<button type="button" onclick="openPromoBuyModal(' + JSON.stringify({ id: off.id || '', title: off.title || '', price: Number(off.price || 0) }).replace(/"/g, '&quot;') + ')" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition cursor-pointer">Comprar</button>'
-                : '<button type="button" data-open-citador class="px-4 py-2 rounded-full bg-vino hover:bg-vinoOscuro text-white text-xs font-bold transition cursor-pointer">Agendar</button>') +
+              ('<div class="flex items-center gap-1.5">' +
+                ((off.actionType !== 'comprar' && off.tipoAccion !== 'comprar')
+                  ? '<button type="button" data-open-citador class="px-3.5 py-2 rounded-full bg-vino hover:bg-vinoOscuro text-white text-xs font-bold transition cursor-pointer">Agendar</button>'
+                  : '') +
+                ((off.chargeEnabled || off.actionType === 'comprar' || off.tipoAccion === 'comprar' || off.paymentUrl)
+                  ? '<button type="button" onclick="openMerakiCheckoutModal(' + JSON.stringify({ kind: 'oferta', id: off.id || '', title: off.title || 'Oferta Meraki', amount: Number(off.price || 0), paymentUrl: off.paymentUrl || '' }).replace(/"/g, '&quot;') + ')" class="px-3.5 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition cursor-pointer">💳 Comprar</button>'
+                  : '') +
+              '</div>') +
               '</div>' +
               '</div>' +
               '</article>'
@@ -2067,6 +2078,41 @@
 
       let cloudOccupiedSlots = [];
       let cloudCodiConfig = { enabled: false, proxyUrl: '', depositPct: 0 };
+      let cloudPaymentLinks = {
+        mercadoPagoUrl: '', stripeUrl: '', paypalUrl: '', conektaUrl: '', clipUrl: '',
+        customLabel: '', customUrl: '',
+        cashNote: 'Efectivo y terminal disponibles directamente en Meraki Studio.'
+      };
+      function getEffectivePaymentLinks() {
+        let localLinks = {};
+        try {
+          const cfg = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMIN_CONFIG) || '{}') || {};
+          if (cfg.paymentLinks && typeof cfg.paymentLinks === 'object') localLinks = cfg.paymentLinks;
+        } catch (e) {}
+        return Object.assign({}, cloudPaymentLinks, localLinks, {
+          mercadoPagoUrl: cloudPaymentLinks.mercadoPagoUrl || localLinks.mercadoPagoUrl || '',
+          stripeUrl: cloudPaymentLinks.stripeUrl || localLinks.stripeUrl || '',
+          paypalUrl: cloudPaymentLinks.paypalUrl || localLinks.paypalUrl || '',
+          conektaUrl: cloudPaymentLinks.conektaUrl || localLinks.conektaUrl || '',
+          clipUrl: cloudPaymentLinks.clipUrl || localLinks.clipUrl || '',
+          customLabel: cloudPaymentLinks.customLabel || localLinks.customLabel || '',
+          customUrl: cloudPaymentLinks.customUrl || localLinks.customUrl || '',
+          cashNote: cloudPaymentLinks.cashNote || localLinks.cashNote || 'Efectivo y terminal disponibles directamente en Meraki Studio.'
+        });
+      }
+      function sendWebNoticeToCaja(aviso) {
+        const DEFAULT_SCRIPT = 'https://script.google.com/macros/s/AKfycbwSsKTrN9hgXe5Gau9BchcMWUfY__-KBKeS53eaCg33j5PyoZyM56nm4ooFQfFQ6Ibc2w/exec';
+        const scriptUrl = (localStorage.getItem(STORAGE_KEYS.APPS_SCRIPT_URL) || DEFAULT_SCRIPT).trim();
+        if (!scriptUrl) return;
+        try {
+          fetch(scriptUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'log_web_notice', aviso: aviso })
+          });
+        } catch (e) {}
+      }
 
       function mergeBookingsWithCloud(localList) {
         const map = {};
@@ -2972,6 +3018,9 @@
               depositPct: Number(d.codiConfig.depositPct || 0)
             };
           }
+          if (d.paymentLinks && typeof d.paymentLinks === 'object') {
+            cloudPaymentLinks = Object.assign({}, cloudPaymentLinks, d.paymentLinks);
+          }
           if (d.trackingPixels && typeof d.trackingPixels === 'object') {
             injectTrackingPixelsOnce(d.trackingPixels);
           }
@@ -3008,9 +3057,11 @@
         box.classList.remove('hidden');
 
         if (!cloudCodiConfig.enabled || !cloudCodiConfig.proxyUrl) {
+          const payloadJson = JSON.stringify({ kind: 'cita', id: bk.citaId || '', title: 'Cita ' + (bk.citaId || 'Meraki'), amount: Number(bk.totalPesos || 0), clientName: bk.clienteNombre || '', clientPhone: bk.clienteTelefono || '' }).replace(/"/g, '&quot;');
           box.innerHTML =
-            '<p class="text-sm font-bold text-indigo-900">CoDi (pey) está en configuración</p>' +
-            '<p class="text-xs text-tintaSuave">Tu cita ya está guardada con folio <strong>' + escapeHTML(bk.citaId) + '</strong>. Puedes pagar en sucursal (efectivo, tarjeta o CoDi) o confirmar por WhatsApp.</p>';
+            '<p class="text-sm font-bold text-indigo-900">CoDi (pey) aún no está sincronizado en la nube</p>' +
+            '<p class="text-xs text-tintaSuave">Tu cita ya quedó guardada con folio <strong>' + escapeHTML(bk.citaId) + '</strong>. Para activar CoDi aquí, en MiniPOS guarda la URL del Worker y pulsa Sync Google. Mientras tanto puedes pagar en línea o en sucursal:</p>' +
+            '<button type="button" onclick="openMerakiCheckoutModal(' + payloadJson + ')" class="mt-2 px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">💳 Ver otras formas de pago</button>';
           return;
         }
 
@@ -3290,8 +3341,76 @@
             '<h3 class="font-editorial text-2xl font-bold text-tinta">¡Gracias, ' + escapeHTML(en.studentName) + '!</h3>' +
             '<p class="text-xs text-tintaSuave">Folio: <strong class="font-mono">' + escapeHTML(en.id) + '</strong></p>' +
             '<p class="text-xs text-tinta">' + (en.priceMXN > 0 ? 'Costo del curso: <strong>' + formatPesos(en.priceMXN) + '</strong>. Puedes pagar o dar anticipo en caja.' : 'Costo por confirmar — pregunta en caja o por WhatsApp.') + '</p>' +
+            '<button type="button" onclick="openMerakiCheckoutModal(' + JSON.stringify({ kind: 'curso', id: en.id, title: en.courseTitle, amount: Number(en.priceMXN || 0), clientName: en.studentName, clientPhone: en.studentPhone }).replace(/"/g, '&quot;') + ')" class="block w-full py-3 rounded-full bg-vino hover:bg-vinoOscuro text-white text-sm font-bold cursor-pointer">💳 Pagar en línea ahora</button>' +
             '<a href="https://wa.me/526567989207?text=' + waMsg + '" target="_blank" rel="noopener noreferrer" class="block w-full py-3 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold">Confirmar por WhatsApp</a>' +
             '<button type="button" onclick="closeSimpleWebModal()" class="w-full py-2.5 rounded-full bg-crema border border-arena text-tinta text-xs font-bold cursor-pointer">Listo</button>' +
+          '</div>'
+        );
+      };
+
+      window.openMerakiCheckoutModal = function (item) {
+        const it = item || {};
+        const title = String(it.title || 'Pago Meraki Studio');
+        const amount = Number(it.amount || 0);
+        const kind = String(it.kind || 'oferta');
+        const folio = String(it.id || ('WEB-' + Date.now()));
+        const links = getEffectivePaymentLinks();
+        const opts = [];
+        if (it.paymentUrl) {
+          opts.push({ label: 'Pagar directo (Link del artículo)', url: it.paymentUrl, cls: 'bg-vino hover:bg-vinoOscuro text-white' });
+        }
+        if (links.mercadoPagoUrl) opts.push({ label: 'Mercado Pago (Tarjeta / Link)', url: links.mercadoPagoUrl, cls: 'bg-sky-600 hover:bg-sky-700 text-white' });
+        if (links.stripeUrl) opts.push({ label: 'Stripe (Tarjeta crédito/débito)', url: links.stripeUrl, cls: 'bg-indigo-600 hover:bg-indigo-700 text-white' });
+        if (links.paypalUrl) opts.push({ label: 'PayPal', url: links.paypalUrl, cls: 'bg-blue-700 hover:bg-blue-800 text-white' });
+        if (links.conektaUrl) opts.push({ label: 'Conekta (Tarjeta / SPEI)', url: links.conektaUrl, cls: 'bg-teal-700 hover:bg-teal-800 text-white' });
+        if (links.clipUrl) opts.push({ label: 'Clip (Link de pago)', url: links.clipUrl, cls: 'bg-orange-600 hover:bg-orange-700 text-white' });
+        if (links.customUrl) opts.push({ label: links.customLabel || 'Otro método en línea', url: links.customUrl, cls: 'bg-tinta hover:bg-vino text-white' });
+
+        window._logCheckoutClick = function (methodName) {
+          sendWebNoticeToCaja({
+            tipo: kind === 'curso' ? 'INSCRIPCION_CLASE' : (kind === 'oferta' ? 'RESERVA_OFERTA' : 'INTENTO_PAGO_WEB'),
+            folio: folio,
+            cliente_nombre: String(it.clientName || ''),
+            cliente_telefono: String(it.clientPhone || ''),
+            concepto: title,
+            monto: amount,
+            metodo_pago: methodName,
+            nota: 'Clienta abrió enlace de cobro desde index.html'
+          });
+        };
+
+        const buttonsHtml = opts.length
+          ? opts.map(function (o) {
+              return '<a href="' + escapeHTML(o.url) + '" target="_blank" rel="noopener noreferrer" onclick="window._logCheckoutClick(\'' + escapeHTML(o.label.replace(/'/g, '')) + '\')" class="block w-full py-2.5 px-4 rounded-full text-center text-xs font-bold transition ' + o.cls + '">' + escapeHTML(o.label) + '</a>';
+            }).join('')
+          : '<p class="text-[11px] text-tintaSuave bg-crema p-3 rounded-xl border border-arena">Aún no hay enlaces de pago en línea configurados en el perfil del dueño. Puedes apartar por WhatsApp o pagar en el estudio.</p>';
+
+        const waMsg = encodeURIComponent(
+          'Hola Meraki Studio, quiero pagar / apartar:\n' +
+          'Concepto: ' + title + '\n' +
+          'Folio: ' + folio + '\n' +
+          'Monto: ' + (amount > 0 ? formatPesos(amount) : 'Por confirmar')
+        );
+
+        openSimpleWebModal(
+          '<div class="space-y-3">' +
+            '<div class="flex items-start justify-between gap-2">' +
+              '<div>' +
+                '<span class="text-[10px] font-extrabold uppercase tracking-widest text-vino">Cobro Meraki Studio</span>' +
+                '<h3 class="font-editorial text-2xl font-bold text-tinta">' + escapeHTML(title) + '</h3>' +
+              '</div>' +
+              '<button type="button" onclick="closeSimpleWebModal()" class="text-tintaSuave hover:text-tinta text-xl font-bold cursor-pointer">×</button>' +
+            '</div>' +
+            '<div class="p-3 rounded-2xl bg-crema border border-arena flex items-center justify-between text-xs">' +
+              '<span class="text-tintaSuave">Folio: <strong class="font-mono text-tinta">' + escapeHTML(folio) + '</strong></span>' +
+              '<span class="text-lg font-extrabold text-vino">' + (amount > 0 ? formatPesos(amount) : 'Pregunta en caja') + '</span>' +
+            '</div>' +
+            '<div class="space-y-2">' + buttonsHtml + '</div>' +
+            '<p class="text-[11px] text-tintaSuave text-center">💵 ' + escapeHTML(links.cashNote || 'Efectivo y terminal disponibles directamente en Meraki Studio.') + '</p>' +
+            '<div class="flex gap-2 pt-1">' +
+              '<a href="https://wa.me/526567989207?text=' + waMsg + '" target="_blank" rel="noopener noreferrer" onclick="window._logCheckoutClick(\'WhatsApp\')" class="flex-1 py-2.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold text-center">WhatsApp</a>' +
+              '<button type="button" onclick="closeSimpleWebModal()" class="flex-1 py-2.5 rounded-full bg-crema border border-arena text-tinta text-xs font-bold cursor-pointer">Cerrar</button>' +
+            '</div>' +
           '</div>'
         );
       };

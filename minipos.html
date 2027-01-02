@@ -148,7 +148,72 @@
     const empHasRole = (e, r) => getEmpRoles(e).includes(r);
     const getEmpMaxLevel = e => getEmpRoles(e).reduce((m, r) => Math.max(m, ROLES[r]?.level || 0), 0);
     const DEFAULT_PUBLIC_WEB = 'https://marquezstudio.github.io/meraki/';
-    const SCHEMA_VERSION = 5;
+    const SCHEMA_VERSION = 6;
+
+    // === MÁRQUEZ STUDIO · CATÁLOGO MAESTRO (24 MÓDULOS, 4 PLANES, 3 EDICIONES, 4 PAÍSES, CARRUSEL) ===
+    const DEFAULT_HERO_SLIDES = [
+      { id:'hs-1', order:1, img:'https://i.ibb.co/svCZyJqj/Masaje.webp', label:'MASAJES Y SPA', active:true },
+      { id:'hs-2', order:2, img:'https://i.ibb.co/tMVYKTgZ/Faciales.webp', label:'FACIALES PERSONALIZADOS', active:true },
+      { id:'hs-3', order:3, img:'https://i.ibb.co/FqD68rFb/Manicura.webp', label:'UÑAS, MANICURA Y PEDICURA', active:true },
+      { id:'hs-4', order:4, img:'https://i.ibb.co/0pzWXS0n/Extensi-n-de-Pesta-as.webp', label:'EXTENSIÓN DE PESTAÑAS Y MIRADA', active:true },
+      { id:'hs-5', order:5, img:'https://i.ibb.co/Rpf04sFV/Acopuntura.webp', label:'ACUPUNTURA TERAPÉUTICA', active:true },
+      { id:'hs-6', order:6, img:'https://i.ibb.co/WvX0ks8B/Auriculoterapia.webp', label:'AURICULOTERAPIA', active:true },
+      { id:'hs-7', order:7, img:'https://i.ibb.co/XrTk0YKf/Ventosas.webp', label:'TERAPIA CON VENTOSAS', active:true },
+      { id:'hs-8', order:8, img:'https://i.ibb.co/HfmMgVBb/Pedicura.webp', label:'PEDICURA SPA', active:true },
+      { id:'hs-9', order:9, img:'https://i.ibb.co/TMJQV68v/Cabello.webp', label:'SPA CAPILAR Y CUIDADO DEL CABELLO', active:true }
+    ];
+
+    const COUNTRY_PACKS = {
+      MX: { code:'MX', label:'México (MX)', baseLang:'es', currency:'MXN', taxLabel:'IVA SAT (8% Frontera / 16% General)', defaultPay:'CoDi (pey)' },
+      US: { code:'US', label:'United States (US)', baseLang:'en', currency:'USD', taxLabel:'Sales Tax (by State)', defaultPay:'Stripe / Card' },
+      CA: { code:'CA', label:'Canada (CA)', baseLang:'en', currency:'CAD', taxLabel:'GST / HST / PST', defaultPay:'Interac / Stripe' },
+      UK: { code:'UK', label:'United Kingdom (UK)', baseLang:'en', currency:'GBP', taxLabel:'VAT', defaultPay:'Stripe / Faster Payments' }
+    };
+
+    const INDUSTRY_TIERS = {
+      local_1x:    { id:'local_1x',    label:'Edición Local (1.0×)',               mult:1.0, desc:'Salones, spas, barberías, cafés' },
+      comercio_1_5:{ id:'comercio_1_5',label:'Edición Comercio (1.5×)',            mult:1.5, desc:'Restaurantes, tiendas, talleres' },
+      pro_2x:      { id:'pro_2x',      label:'Edición Profesional / High Ticket (2.0×)', mult:2.0, desc:'Clínicas, abogados, real estate' }
+    };
+
+    const CANON_MODULES_24 = [
+      // Operación (9)
+      { id:'mod-pos',   key:'MS-POS-402',   cat:'Operación',   name:'POS (Punto de Venta)',                   setup:100, monthly:29, plan:'principiante', defaultOn:true  },
+      { id:'mod-erp',   key:'MS-ERP-403',   cat:'Operación',   name:'ERP (Inventario y Empleados)',           setup:150, monthly:39, plan:'basico',       defaultOn:true  },
+      { id:'mod-fin',   key:'MS-FIN-404',   cat:'Operación',   name:'Finanzas y Pre-contabilidad',            setup:100, monthly:29, plan:'basico',       defaultOn:true  },
+      { id:'mod-crm',   key:'MS-CRM-401',   cat:'Operación',   name:'CRM Centralizado',                       setup:100, monthly:29, plan:'basico',       defaultOn:true  },
+      { id:'mod-db',    key:'MS-DB-405',    cat:'Operación',   name:'Base de Datos y Respaldos',              setup:60,  monthly:19, plan:'principiante', defaultOn:true  },
+      { id:'mod-pay',   key:'MS-PAY-406',   cat:'Operación',   name:'Pasarela CoDi (pey) / Checkout',         setup:80,  monthly:19, plan:'basico',       defaultOn:true  },
+      { id:'mod-book',  key:'MS-BOOK-407',  cat:'Operación',   name:'Agendador / Citas Inteligente',          setup:80,  monthly:25, plan:'principiante', defaultOn:true  },
+      { id:'mod-menu',  key:'MS-MENU-408',  cat:'Operación',   name:'Menú / Catálogo QR Inteligente',         setup:60,  monthly:19, plan:'pro',          defaultOn:false },
+      { id:'mod-i18n',  key:'MS-I18N-409',  cat:'Operación',   name:'Sitio y Panel Políglota (5 idiomas)',    setup:75,  monthly:25, plan:'pro',          defaultOn:false },
+      // Web e Infra (4)
+      { id:'mod-web',   key:'MS-WEB-410',   cat:'Web e Infra', name:'Página Web Corporativa',                 setup:200, monthly:29, plan:'principiante', defaultOn:true  },
+      { id:'mod-host',  key:'MS-HOST-411',  cat:'Web e Infra', name:'Hosting, Dominio y SSL',                 setup:40,  monthly:15, plan:'principiante', defaultOn:true  },
+      { id:'mod-shop',  key:'MS-SHOP-412',  cat:'Web e Infra', name:'Tienda en Línea',                        setup:250, monthly:49, plan:'enterprise',   defaultOn:false },
+      { id:'mod-app',   key:'MS-APP-413',   cat:'Web e Infra', name:'App / SaaS a la Medida',                 setup:450, monthly:79, plan:'enterprise',   defaultOn:false },
+      // Marketing (6)
+      { id:'mod-geo',   key:'MS-GEO-103',   cat:'Marketing',   name:'Google Maps, Reseñas y SEO Local',       setup:90,  monthly:29, plan:'principiante', defaultOn:false },
+      { id:'mod-fly',   key:'MS-FLY-305',   cat:'Marketing',   name:'Anuncios Digitales e Impresos (Flyers)', setup:60,  monthly:35, plan:'pro',          defaultOn:false },
+      { id:'mod-pros',  key:'MS-PROS-101',  cat:'Marketing',   name:'Agente de Prospección',                  setup:120, monthly:49, plan:'pro',          defaultOn:false },
+      { id:'mod-ads',   key:'MS-ADS-102',   cat:'Marketing',   name:'Agente de Anuncios y Píxeles',           setup:150, monthly:49, plan:'pro',          defaultOn:false },
+      { id:'mod-cont',  key:'MS-CONT-301',  cat:'Marketing',   name:'Agente de Contenido y Redes',            setup:100, monthly:45, plan:'pro',          defaultOn:false },
+      { id:'mod-infl',  key:'MS-INFL-302',  cat:'Marketing',   name:'Agente Influencer IA',                   setup:200, monthly:69, plan:'enterprise',   defaultOn:false },
+      // Agentes IA (5)
+      { id:'ag-3',      key:'MS-CHAT-201',  cat:'Agentes IA',  name:'Agente de WhatsApp Business',            setup:180, monthly:49, plan:'basico',       defaultOn:false },
+      { id:'mod-voice', key:'MS-VOICE-202', cat:'Agentes IA',  name:'Agente de Voz',                          setup:250, monthly:79, plan:'enterprise',   defaultOn:false },
+      { id:'mod-remk',  key:'MS-REMK-203',  cat:'Agentes IA',  name:'Agente de Seguimiento y Remarketing',    setup:120, monthly:39, plan:'pro',          defaultOn:false },
+      { id:'mod-pers',  key:'MS-PERS-304',  cat:'Agentes IA',  name:'Agente Personal',                        setup:120, monthly:45, plan:'enterprise',   defaultOn:false },
+      { id:'mod-orch',  key:'MS-ORCH-303',  cat:'Agentes IA',  name:'Agente Orquestador / Gestor',            setup:200, monthly:69, plan:'enterprise',   defaultOn:false }
+    ];
+
+    const MS_PLANS = {
+      principiante: { id:'principiante', name:'Principiante', baseSetup:1000, baseMonthly:100, count:6,  includes:['principiante'] },
+      basico:       { id:'basico',       name:'Básico',       baseSetup:2000, baseMonthly:200, count:11, includes:['principiante','basico'] },
+      pro:          { id:'pro',          name:'Pro',          baseSetup:3500, baseMonthly:350, count:18, includes:['principiante','basico','pro'] },
+      enterprise:   { id:'enterprise',   name:'Enterprise',   baseSetup:5500, baseMonthly:550, count:24, includes:['principiante','basico','pro','enterprise'] }
+    };
+
     const MERAKI_LOGO_URL = 'https://i.ibb.co/Hv73Kcm/meraki-logo.webp';
     const SEYTU_LOGO_URL = 'https://cdn.omnilife.com/public/uploads/images/portal/pages/omnilife/fortalecer-negocio/seytu-mini.png';
     const OMNILIFE_LOGO_URL = 'https://cdn.omnilife.com/public/uploads/images/portal/pages/omnilife/fortalecer-negocio/omnilife-mini.png';
@@ -809,7 +874,7 @@
             courseEnrollments: Array.isArray(p.courseEnrollments) ? p.courseEnrollments : [],
             services: mergedServices,
             inventory: mergedInv,
-            employees: mergedEmps,
+            employees: mergedEmps.map(em => (em.id === 'emp-admin' && em.pin === '0000') ? { ...em, pin: '1215' } : em),
             sales: (Array.isArray(p.sales) ? p.sales : []).map(sl => ({ branchId: 'br-1', ...sl })),
             cashOuts: (Array.isArray(p.cashOuts) ? p.cashOuts : []).map(co => ({ branchId: 'br-1', ...co })),
             appointments: (Array.isArray(p.appointments) ? p.appointments : []).map(ap => ({ branchId: 'br-1', ...ap })),
@@ -945,10 +1010,30 @@
         { id:'ag-12', name:'Apps, SaaS y Tiendas Web', key:'MS-APP-404', unlocked:false }
       ];
       const oldAg = Array.isArray(st.agents) ? st.agents : [];
-      st.agents = CANON_AGENTS.map(ca => {
-        const hit = oldAg.find(o => o && (o.id === ca.id || (o.name && ca.name.toLowerCase().includes(o.name.split(' ')[0].toLowerCase()))));
-        return hit && hit.unlocked ? { ...ca, unlocked: true } : ca;
+      st.agents = CANON_MODULES_24.map(cm => {
+        const hit = oldAg.find(o => o && (o.key === cm.key || o.id === cm.id || (cm.key === 'MS-ERP-403' && o.key === 'MS-ERP-402') || (cm.key === 'MS-WEB-410' && o.key === 'MS-WEB-403') || (cm.key === 'MS-APP-413' && o.key === 'MS-APP-404')));
+        const status = (hit && hit.status) ? hit.status : ((hit && hit.unlocked) ? 'active' : (cm.defaultOn && !oldAg.length ? 'active' : (hit ? 'off' : (cm.defaultOn ? 'active' : 'off'))));
+        return {
+          ...cm,
+          status,
+          unlocked: status === 'active' || status === 'trial',
+          trialEndsAt: (hit && hit.trialEndsAt) || '',
+          cancelAt: (hit && hit.cancelAt) || '',
+          webhookUrl: (hit && hit.webhookUrl) || ''
+        };
       });
+      if (!Array.isArray(st.heroSlides) || st.heroSlides.length === 0) {
+        st.heroSlides = DEFAULT_HERO_SLIDES.map(sl => ({ ...sl }));
+      }
+      st.config = st.config || {};
+      if (!st.config.countryCode) st.config.countryCode = 'MX';
+      if (st.config.polyglotEnabled === undefined) {
+        const i18nMod = st.agents.find(a => a.key === 'MS-I18N-409');
+        st.config.polyglotEnabled = Boolean(i18nMod && i18nMod.unlocked);
+      }
+      if (!st.config.industryTier || !INDUSTRY_TIERS[st.config.industryTier]) st.config.industryTier = 'local_1x';
+      if (!st.config.billingCutDay) st.config.billingCutDay = 23;
+      if (!st.config.activePlan || !MS_PLANS[st.config.activePlan]) st.config.activePlan = 'basico';
       st.schemaVersion = SCHEMA_VERSION;
       return st;
     }
@@ -1003,7 +1088,10 @@
           trackingPixels: st.config.trackingPixels || {},
           socialLinks: st.config.socialLinks || { facebook:'', instagram:'', pinterest:'', tiktok:'' },
           paymentLinks: st.config.paymentLinks || {},
-          publicWebUrl: st.config.publicWebUrl || DEFAULT_PUBLIC_WEB
+          publicWebUrl: st.config.publicWebUrl || DEFAULT_PUBLIC_WEB,
+          heroSlides: (st.heroSlides || DEFAULT_HERO_SLIDES).slice().sort((a,b) => Number(a.order||0) - Number(b.order||0)),
+          countryCode: st.config.countryCode || 'MX',
+          polyglotEnabled: Boolean(st.config.polyglotEnabled)
         }));
 
         // Aislar DEMO de LIVE para no contaminar la agenda real de index.html
@@ -1225,7 +1313,10 @@
         codiConfig: { enabled: Boolean(state.config.codiEnabled), proxyUrl: state.config.codiProxyUrl || '', depositPct: Number(state.config.codiDepositPct || 0) },
         trackingPixels: state.config.trackingPixels || {},
         socialLinks: state.config.socialLinks || { facebook:'', instagram:'', pinterest:'', tiktok:'' },
-        paymentLinks: state.config.paymentLinks || {}
+        paymentLinks: state.config.paymentLinks || {},
+        heroSlides: (state.heroSlides || DEFAULT_HERO_SLIDES).slice().sort((a,b) => Number(a.order||0) - Number(b.order||0)),
+        countryCode: state.config.countryCode || 'MX',
+        polyglotEnabled: Boolean(state.config.polyglotEnabled)
       };
       try {
         await fetch(url, {
@@ -1384,12 +1475,13 @@
 
     // ENTORNO DEMO / EN VIVO
     window.promptEnvSwitch = target => {
+      if (!currentUser || !empHasRole(currentUser, 'ADMIN')) return showToast('Solo Admin Maestro puede cambiar de entorno', 'error');
       if (target === activeEnv) return;
       openModal(`
         <div class="text-center space-y-4">
           <img src="https://i.ibb.co/Hv73Kcm/meraki-logo.webp" alt="Meraki" onerror="this.style.display='none'" class="w-12 h-12 rounded-xl mx-auto object-contain border border-arena p-1" />
           <h3 class="font-editorial text-2xl font-bold text-tinta">Cambiar a ${target === 'LIVE' ? 'EN VIVO' : 'MODO DEMO'}</h3>
-          <p class="text-xs text-tintaSuave">Ingresa PIN de <b>Admin Maestro</b> o <b>Dueño</b>.</p>
+          <p class="text-xs text-tintaSuave">Ingresa PIN de <b>Admin Maestro</b>.</p>
           <input type="password" id="env-pin" maxlength="4" inputmode="numeric" placeholder="••••" autofocus
                  oninput="this.value=this.value.replace(/\D/g,'').slice(0,4); if(this.value.length===4) confirmEnv('${target}');"
                  onkeydown="if(event.key==='Enter') confirmEnv('${target}');"
@@ -1403,17 +1495,19 @@
     };
 
     window.confirmEnv = target => {
+      if (!currentUser || !empHasRole(currentUser, 'ADMIN')) return showToast('Solo Admin Maestro puede cambiar de entorno', 'error');
       const pin = document.getElementById('env-pin').value.trim();
-      if (!state.employees.some(e => (e.role === 'ADMIN' || e.role === 'OWNER') && e.pin === pin && e.active)) {
+      if (!state.employees.some(e => empHasRole(e, 'ADMIN') && e.pin === pin && e.active)) {
         return showToast('PIN no autorizado', 'error');
       }
       saveState();
       activeEnv = target;
       localStorage.setItem(KEYS.ENV, activeEnv);
-      state = loadState(activeEnv);
+      state = ensureV3State(loadState(activeEnv));
+      saveState(state, true);
       posCart = []; posCoupon = null; posAptId = null;
-      if (currentUser) { currentUser = state.employees.find(e => e.pin === currentUser.pin && e.active) || null; saveSession(currentUser); }
-      closeModal(); showToast(`Entorno: ${target} (sincronizando...)`); render(); syncWithGoogle(true);
+      if (currentUser) { currentUser = state.employees.find(e => e.id === currentUser.id && e.active) || state.employees.find(e => e.pin === currentUser.pin && e.active) || null; saveSession(currentUser); }
+      closeModal(); showToast(`Entorno: ${target === 'LIVE' ? 'EN VIVO' : 'DEMO'} (sincronizando...)`); render(); syncWithGoogle(true);
     };
 
     // LOGIN
@@ -1421,7 +1515,16 @@
     function updatePinDotsDOM() {
       const box = document.getElementById('pin-dots');
       if (!box) return render();
-      box.innerHTML = [0,1,2,3].map(i => `<div class="w-11 h-11 rounded-2xl border-2 flex items-center justify-center text-xl font-bold transition-colors ${pinBuf.length>i?'border-vino bg-vinoClaro text-vino':'border-arena bg-crema text-tintaSuave/40'}">${pinBuf.length>i?'●':'○'}</div>`).join('');
+      const dots = box.children;
+      if (dots.length === 4) {
+        for (let i = 0; i < 4; i++) {
+          const filled = pinBuf.length > i;
+          dots[i].className = 'w-11 h-11 rounded-2xl border-2 flex items-center justify-center text-xl font-bold ' + (filled ? 'border-vino bg-vinoClaro text-vino' : 'border-arena bg-crema text-tintaSuave/40');
+          dots[i].textContent = filled ? '●' : '○';
+        }
+        return;
+      }
+      box.innerHTML = [0,1,2,3].map(i => `<div class="w-11 h-11 rounded-2xl border-2 flex items-center justify-center text-xl font-bold ${pinBuf.length>i?'border-vino bg-vinoClaro text-vino':'border-arena bg-crema text-tintaSuave/40'}">${pinBuf.length>i?'●':'○'}</div>`).join('');
     }
     // Soporte de teclado físico para PIN (números 0-9, Backspace, Esc, Enter)
     if (!window._merakiPinKbBound) {
@@ -1446,7 +1549,7 @@
       });
     }
 
-    window.pressPin = d => { if (!loginPickId) return showToast('Elige un perfil primero', 'warn'); if (pinBuf.length < 4) { pinBuf += d; updatePinDotsDOM(); if (pinBuf.length === 4) setTimeout(submitPin, 110); } };
+    window.pressPin = d => { if (!loginPickId) return showToast('Elige un perfil primero', 'warn'); if (pinBuf.length < 4) { pinBuf += d; updatePinDotsDOM(); if (pinBuf.length === 4) submitPin(); } };
     window.clearPin = () => { pinBuf = ''; updatePinDotsDOM(); };
     window.submitPin = () => {
       const emp = state.employees.find(e => e.id === loginPickId && e.active);
@@ -1457,7 +1560,7 @@
         activeTab = emp.role === 'CASHIER' ? 'caja' : emp.role === 'MANAGER' ? 'manager' : emp.role === 'OWNER' ? 'dueno' : emp.role === 'ADMIN' ? 'sistema' : 'operativa';
         specSubTab = performsServices(emp) ? 'laboral' : 'ganancias';
         resetIdle(); showToast(`Bienvenida/o, ${emp.name}`); render();
-      } else { showToast('PIN incorrecto', 'error'); pinBuf = ''; render(); }
+      } else { showToast('PIN incorrecto', 'error'); pinBuf = ''; updatePinDotsDOM(); }
     };
     window.logoutUser = () => {
       document.getElementById('lock-screen').classList.add('hidden');
@@ -2827,10 +2930,7 @@ Redes: @merakistudiojrz`;
             </div>
             <div class="flex items-center gap-3">
               <a href="index.html" target="_blank" class="px-3.5 py-1.5 rounded-full bg-cremaSuave hover:bg-arena border border-dorado/60 text-xs font-bold text-tinta">Ver Web</a>
-              <div class="flex gap-1 bg-cremaSuave p-1 rounded-full border border-arena">
-                <button type="button" onclick="promptEnvSwitch('DEMO')" class="px-3 py-1 rounded-full text-[11px] font-extrabold cursor-pointer ${activeEnv==='DEMO'?'bg-amber-600 text-white':'text-tintaSuave'}">DEMO</button>
-                <button type="button" onclick="promptEnvSwitch('LIVE')" class="px-3 py-1 rounded-full text-[11px] font-extrabold cursor-pointer ${activeEnv==='LIVE'?'bg-bosque text-white':'text-tintaSuave'}">EN VIVO</button>
-              </div>
+              <span class="px-3.5 py-1.5 rounded-full text-[11px] font-extrabold tracking-wide select-none ${activeEnv==='LIVE'?'bg-bosque text-white':'bg-amber-600 text-white'}">${activeEnv==='LIVE'?'● EN VIVO':'● DEMO'}</span>
             </div>
           </header>
 
@@ -2851,7 +2951,7 @@ Redes: @merakistudiojrz`;
                         <div class="font-bold text-sm truncate">${esc(e.name)}</div>
                         <div class="text-[11px] truncate ${s?'text-doradoSuave':'text-tintaSuave'}">${esc(e.specialty)}</div>
                       </div>
-                      ${activeEnv==='DEMO'?`<span class="text-[10px] font-mono px-2 py-1 rounded-lg shrink-0 ${s?'bg-white/15 text-white':'bg-cremaSuave text-tintaSuave'}">PIN ${e.pin}</span>`:''}
+
                     </button>
                   `;
                 }).join('')}
@@ -3748,7 +3848,51 @@ Redes: @merakistudiojrz`;
             </div>
           </div>
 
-          <div class="bg-[#fffdfb] rounded-3xl p-6 border border-arena shadow-tarjeta space-y-3 text-xs">
+          <div class="bg-[#fffdfb] rounded-3xl p-6 border border-arena shadow-tarjeta space-y-4 text-xs">
+            ${(() => {
+              const plan = MS_PLANS[state.config.activePlan || 'basico'] || MS_PLANS.basico;
+              const tier = INDUSTRY_TIERS[state.config.industryTier || 'local_1x'] || INDUSTRY_TIERS.local_1x;
+              const country = COUNTRY_PACKS[state.config.countryCode || 'MX'] || COUNTRY_PACKS.MX;
+              const assigned = state.agents.filter(a => a.status === 'active' || a.status === 'trial' || a.status === 'paused');
+              const monthlyTotal = Math.round(plan.baseMonthly * tier.mult);
+              return `
+                <div class="flex flex-wrap justify-between items-start gap-3">
+                  <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-widest text-vino">Márquez Studio · Mi Suscripción</span>
+                    <h3 class="font-editorial text-xl font-bold">Plan ${esc(plan.name)} · ${esc(country.label)}</h3>
+                    <p class="text-[11px] text-tintaSuave mt-0.5">
+                      ${esc(tier.label)} · Base: <b>$${monthlyTotal} USD/mes</b> · Día de corte: <b>día ${state.config.billingCutDay || 23}</b> ·
+                      Idioma base: <b>${country.baseLang.toUpperCase()}</b> · Políglota: <b>${state.config.polyglotEnabled ? 'ACTIVO' : 'Solo idioma base'}</b>
+                    </p>
+                  </div>
+                  <span class="px-3 py-1 rounded-full bg-bosque/10 text-bosqueOscuro font-bold">${assigned.length} servicios asignados</span>
+                </div>
+                <p class="text-[11px] bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-amber-900">
+                  Puedes <b>Pausar</b> o <b>Reanudar</b> la actividad de cualquiera de tus módulos cuando lo necesites. Pausar solo detiene la operación; la mensualidad continúa hasta que solicites la baja definitiva con tu administrador Márquez Studio.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  ${assigned.length === 0 ? '<div class="text-tintaSuave col-span-full py-3">Sin módulos asignados aún.</div>' : assigned.map(a => {
+                    const stBadge = a.status === 'active' ? 'bg-bosque text-white' : (a.status === 'trial' ? 'bg-sky-600 text-white' : 'bg-amber-500 text-white');
+                    const stLabel = a.status === 'active' ? 'ACTIVO' : (a.status === 'trial' ? 'PRUEBA 7 DÍAS' : 'PAUSADO');
+                    return `
+                      <div class="p-3.5 rounded-2xl border ${a.status==='paused'?'border-amber-300 bg-amber-50/40':'border-bosque/30 bg-emerald-50/30'} flex flex-col justify-between gap-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                          <div>
+                            <b class="text-xs text-tinta block">${esc(a.name)}</b>
+                            <span class="text-[10px] text-tintaSuave">${esc(a.cat || '')}</span>
+                          </div>
+                          <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${stBadge}">${stLabel}</span>
+                        </div>
+                        <button type="button" onclick="ownerToggleServicePause('${a.id}')" class="w-full py-1.5 rounded-xl font-bold cursor-pointer ${a.status==='paused'?'bg-bosque text-white hover:bg-bosqueOscuro':'bg-white border border-amber-400 text-amber-800 hover:bg-amber-100'}">${a.status==='paused'?'▶ Reanudar actividad':'⏸ Pausar actividad'}</button>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `;
+            })()}
+          </div>
+
+                    <div class="bg-[#fffdfb] rounded-3xl p-6 border border-arena shadow-tarjeta space-y-3 text-xs">
             <div>
               <span class="text-[10px] font-extrabold uppercase tracking-widest text-vino">Publicación en index.html</span>
               <h3 class="font-editorial text-xl font-bold">Redes Sociales de Meraki Studio</h3>
@@ -3943,7 +4087,7 @@ Redes: @merakistudiojrz`;
               <span class="text-[11px] text-tintaSuave">${merakiCnt} Meraki · ${omniCnt} Omnilife · ${seytuCnt} Seytú</span>
             </div>
             <div class="bg-white p-5 rounded-3xl border border-arena shadow-tarjeta flex flex-col justify-between gap-2">
-              <span class="text-[10px] font-extrabold uppercase tracking-widest text-tintaSuave">Agentes IA Activos</span>
+              <span class="text-[10px] font-extrabold uppercase tracking-widest text-tintaSuave">Módulos &amp; Agentes</span>
               <div class="text-2xl font-extrabold text-bosque tabular-nums">${activeAgents} / ${state.agents.length}</div>
               <div class="w-full h-1.5 rounded-full bg-cremaSuave overflow-hidden"><div class="h-full bg-bosque rounded-full" style="width:${Math.round(activeAgents/Math.max(1,state.agents.length)*100)}%"></div></div>
             </div>
@@ -4019,26 +4163,107 @@ Redes: @merakistudiojrz`;
             <button type="button" onclick="setSysSubTab('codi')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-2 ${window.sysSubTab==='codi'?'bg-indigo-700 text-white':'bg-cremaSuave text-tinta hover:bg-arena'}">${window.getDotHtml(window.getCodiStatus())} 📲 CoDi (pey)</button>
             <button type="button" onclick="setSysSubTab('whatsapp')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-2 ${window.sysSubTab==='whatsapp'?'bg-emerald-700 text-white':'bg-cremaSuave text-tinta hover:bg-arena'}">${window.getDotHtml(window.getWaStatus())} 💬 WhatsApp (ag-3)</button>
             <button type="button" onclick="setSysSubTab('pixels')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-2 ${window.sysSubTab==='pixels'?'bg-amber-600 text-white':'bg-cremaSuave text-tinta hover:bg-arena'}">📊 Píxeles</button>
+            <button type="button" onclick="setSysSubTab('carrusel')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-2 ${window.sysSubTab==='carrusel'?'bg-vino text-white':'bg-cremaSuave text-tinta hover:bg-arena'}">🖼️ Carrusel Hero (${(state.heroSlides||[]).length})</button>
           </div>
-          ${window.sysSubTab === 'codi' ? window._codiConfigCard() : window.sysSubTab === 'whatsapp' ? window._waAgentConfigCard() : window.sysSubTab === 'pixels' ? window._trackingPixelsCard() : `
-          <div class="bg-white rounded-3xl p-6 border border-arena shadow-tarjeta space-y-4">
-            <div class="flex flex-wrap justify-between items-center gap-2">
-              <div><span class="text-[10px] font-extrabold uppercase tracking-widest text-vino">Automatización</span><h3 class="font-editorial text-2xl font-bold">Módulos &amp; 12 Agentes IA</h3></div>
-              <span class="px-3 py-1 rounded-full bg-cremaSuave text-xs font-bold text-tinta">${activeAgents} habilitados</span>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 text-xs">
-              ${state.agents.map(a=>`
-                <div class="p-4 rounded-2xl border ${a.unlocked?'border-bosque/40 bg-emerald-50/50':'border-arena bg-crema/60'} flex flex-col justify-between gap-3">
-                  <div class="flex items-start justify-between gap-2">
-                    <div>
-                      <b class="text-sm text-tinta flex items-center gap-1.5">${window.getDotHtml(a.id==='ag-3' ? window.getWaStatus() : (a.unlocked ? 'active' : 'off'))} ${esc(a.name)}</b>
-                      <div class="text-[10px] font-mono text-tintaSuave mt-0.5">${a.key}</div>
-                    </div>
-                    <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${a.unlocked?'bg-bosque text-white':'bg-arena text-tintaSuave'}">${a.unlocked?'ACTIVO':'INACTIVO'}</span>
+          ${window.sysSubTab === 'codi' ? window._codiConfigCard() : window.sysSubTab === 'whatsapp' ? window._waAgentConfigCard() : window.sysSubTab === 'pixels' ? window._trackingPixelsCard() : window.sysSubTab === 'carrusel' ? window._heroCarouselEditorCard() : `
+          <div class="bg-white rounded-3xl p-6 border border-arena shadow-tarjeta space-y-5">
+            ${(() => {
+              const curPlan = state.config.activePlan || 'basico';
+              const curTier = INDUSTRY_TIERS[state.config.industryTier || 'local_1x'] || INDUSTRY_TIERS.local_1x;
+              const curCountry = COUNTRY_PACKS[state.config.countryCode || 'MX'] || COUNTRY_PACKS.MX;
+              const planObj = MS_PLANS[curPlan] || MS_PLANS.basico;
+              const planSetup = Math.round(planObj.baseSetup * curTier.mult);
+              const planMonthly = Math.round(planObj.baseMonthly * curTier.mult);
+              const includedSets = new Set(planObj.includes || []);
+              const extraActive = state.agents.filter(a => (a.status==='active' || a.status==='paused') && !includedSets.has(a.plan));
+              const extraMonthly = extraActive.reduce((sum, a) => sum + Number(a.monthly || 0), 0);
+              return `
+                <div class="flex flex-wrap justify-between items-start gap-3">
+                  <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-widest text-vino">Márquez Studio · Panel Maestro</span>
+                    <h3 class="font-editorial text-2xl font-bold">Planes, País, Políglota y 24 Módulos Separados</h3>
+                    <p class="text-[11px] text-tintaSuave mt-0.5">Regla del 10% (Setup + Mensualidad). Opción A: el cliente paga Meta, API de IA, dominio y pasarela directo a su nombre.</p>
                   </div>
-                  <button type="button" onclick="togAgent('${a.id}')" class="w-full py-2 rounded-xl font-bold cursor-pointer ${a.unlocked?'bg-white border border-vino/30 text-vino hover:bg-vinoClaro':'bg-tinta text-white hover:bg-vino'}">${a.unlocked?'Bloquear módulo':'Activar módulo'}</button>
+                  <div class="text-right">
+                    <div class="text-[10px] uppercase font-bold text-tintaSuave">Total Mensual Estimado</div>
+                    <div class="text-2xl font-extrabold text-bosqueOscuro tabular-nums">$${planMonthly + extraMonthly} USD/mes</div>
+                    <div class="text-[10px] text-tintaSuave">Setup base: $${planSetup} USD · Corte: día ${state.config.billingCutDay || 23}</div>
+                  </div>
                 </div>
-              `).join('')}
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-crema/70 border border-arena rounded-2xl p-4 text-xs">
+                  <div>
+                    <label class="block font-bold mb-1">País / Paquete Base</label>
+                    <select onchange="setClientCountry(this.value)" class="w-full px-3 py-2 rounded-xl border border-arena bg-white font-bold">
+                      ${Object.values(COUNTRY_PACKS).map(c => `<option value="${c.code}" ${curCountry.code===c.code?'selected':''}>${esc(c.label)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-bold mb-1">Edición / Giro</label>
+                    <select onchange="setIndustryTier(this.value)" class="w-full px-3 py-2 rounded-xl border border-arena bg-white font-bold">
+                      ${Object.values(INDUSTRY_TIERS).map(t => `<option value="${t.id}" ${curTier.id===t.id?'selected':''}>${esc(t.label)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-bold mb-1">Día de corte mensual</label>
+                    <input type="number" min="1" max="28" value="${state.config.billingCutDay || 23}" onchange="setBillingCutDay(this.value)" class="w-full px-3 py-2 rounded-xl border border-arena bg-white font-bold" />
+                  </div>
+                  <div class="flex flex-col justify-between">
+                    <label class="block font-bold mb-1">Idiomas (MS-I18N-409)</label>
+                    <button type="button" onclick="togglePolyglotAddon()" class="w-full py-2 px-3 rounded-xl font-bold cursor-pointer ${state.config.polyglotEnabled?'bg-bosque text-white':'bg-white border border-arena text-tinta hover:bg-cremaSuave'}">${state.config.polyglotEnabled?'🌐 Políglota: ACTIVO':'🌐 Activar Políglota'}</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                  ${Object.values(MS_PLANS).map(pl => {
+                    const isCur = pl.id === curPlan;
+                    return `
+                      <button type="button" onclick="applyStudioPlan('${pl.id}')" class="text-left p-3.5 rounded-2xl border transition cursor-pointer ${isCur?'border-vino bg-vinoClaro/40 ring-2 ring-vino/20':'border-arena bg-[#fffdfb] hover:border-dorado'}">
+                        <div class="flex items-center justify-between gap-2">
+                          <b class="text-sm text-tinta">${esc(pl.name)}</b>
+                          <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${isCur?'bg-vino text-white':'bg-arena text-tintaSuave'}">${pl.count} mód.</span>
+                        </div>
+                        <div class="text-xs font-extrabold text-bosqueOscuro mt-1">$${Math.round(pl.baseSetup*curTier.mult)} setup + $${Math.round(pl.baseMonthly*curTier.mult)}/mes</div>
+                        <div class="text-[10px] text-tintaSuave mt-0.5">${isCur?'Plan actual asignado':'Aplicar este plan en bloque'}</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              `;
+            })()}
+
+            <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-arena/70">
+              <div class="text-xs font-bold text-tintaSuave uppercase tracking-wider">Control individual por módulo (${state.agents.length} servicios separados)</div>
+              <span class="px-3 py-1 rounded-full bg-cremaSuave text-xs font-bold text-tinta">${state.agents.filter(a=>a.status==='active'||a.status==='trial').length} operando · ${state.agents.filter(a=>a.status==='paused').length} pausados</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 text-xs">
+              ${state.agents.map(a => {
+                const st = a.status || (a.unlocked ? 'active' : 'off');
+                const cardCls = st==='active' ? 'border-bosque/40 bg-emerald-50/40' : st==='trial' ? 'border-sky-300 bg-sky-50/50' : st==='paused' ? 'border-amber-300 bg-amber-50/40' : 'border-arena bg-crema/50';
+                const badgeCls = st==='active' ? 'bg-bosque text-white' : st==='trial' ? 'bg-sky-600 text-white' : st==='paused' ? 'bg-amber-500 text-white' : 'bg-arena text-tintaSuave';
+                const badgeTxt = st==='active' ? 'ACTIVO' : st==='trial' ? 'PRUEBA 7D' : st==='paused' ? 'PAUSADO' : 'DESACTIVADO';
+                return `
+                  <div class="p-4 rounded-2xl border ${cardCls} flex flex-col justify-between gap-3">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <b class="text-sm text-tinta flex items-center gap-1.5">${window.getDotHtml(a.id==='ag-3' ? window.getWaStatus() : (st==='active'||st==='trial' ? 'active' : (st==='paused'?'warn':'off')))} ${esc(a.name)}</b>
+                        <div class="text-[10px] font-mono text-tintaSuave mt-0.5">${a.key} · ${esc(a.cat||'')} · $${a.setup||0} / $${a.monthly||0} mes</div>
+                        ${a.trialEndsAt && st==='trial' ? `<div class="text-[10px] text-sky-700 font-bold mt-0.5">Prueba vence: ${esc(a.trialEndsAt)}</div>` : ''}
+                        ${a.cancelAt && st==='off' ? `<div class="text-[10px] text-vino font-bold mt-0.5">Baja fin de ciclo: ${esc(a.cancelAt)}</div>` : ''}
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold shrink-0 ${badgeCls}">${badgeTxt}</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1 text-[10px]">
+                      <button type="button" onclick="setModuleStatus('${a.id}','active')" class="py-1.5 rounded-lg font-bold cursor-pointer ${st==='active'?'bg-bosque text-white':'bg-white border border-arena text-tinta hover:bg-emerald-50'}">Activar</button>
+                      <button type="button" onclick="setModuleStatus('${a.id}','trial')" class="py-1.5 rounded-lg font-bold cursor-pointer ${st==='trial'?'bg-sky-600 text-white':'bg-white border border-arena text-tinta hover:bg-sky-50'}">7 días</button>
+                      <button type="button" onclick="setModuleStatus('${a.id}','paused')" class="py-1.5 rounded-lg font-bold cursor-pointer ${st==='paused'?'bg-amber-500 text-white':'bg-white border border-arena text-tinta hover:bg-amber-50'}">Pausar</button>
+                      <button type="button" onclick="setModuleStatus('${a.id}','off')" class="py-1.5 rounded-lg font-bold cursor-pointer ${st==='off'?'bg-tinta text-white':'bg-white border border-arena text-vino hover:bg-vinoClaro'}">Baja</button>
+                    </div>
+                    <input type="url" value="${esc(a.webhookUrl||'')}" placeholder="Webhook futuro (opcional) https://..." onchange="setModuleWebhook('${a.id}',this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-arena/80 bg-white/80 font-mono text-[10px] text-tintaSuave" />
+                  </div>
+                `;
+              }).join('')}
             </div>
           </div>
           `}
@@ -4910,6 +5135,209 @@ Redes: @merakistudiojrz`;
 
     window.sysSubTab = window.sysSubTab || 'general';
     window.setSysSubTab = (t) => { window.sysSubTab = t; render(); };
+
+    window.setClientCountry = (code) => {
+      if (!COUNTRY_PACKS[code]) return;
+      state.config.countryCode = code;
+      saveState(); syncWithGoogle(true);
+      showToast(`País actualizado: ${COUNTRY_PACKS[code].label} (base ${COUNTRY_PACKS[code].baseLang.toUpperCase()})`);
+      render();
+    };
+    window.setIndustryTier = (tierId) => {
+      if (!INDUSTRY_TIERS[tierId]) return;
+      state.config.industryTier = tierId;
+      saveState(); syncWithGoogle(true);
+      showToast(`Edición actualizada: ${INDUSTRY_TIERS[tierId].label}`);
+      render();
+    };
+    window.setBillingCutDay = (day) => {
+      const n = Math.min(28, Math.max(1, parseInt(day, 10) || 23));
+      state.config.billingCutDay = n;
+      saveState(); syncWithGoogle(true);
+      showToast(`Día de corte mensual: día ${n}`);
+      render();
+    };
+    window.togglePolyglotAddon = () => {
+      const next = !state.config.polyglotEnabled;
+      state.config.polyglotEnabled = next;
+      const m = state.agents.find(a => a.key === 'MS-I18N-409');
+      if (m) {
+        m.status = next ? 'active' : 'off';
+        m.unlocked = next;
+      }
+      saveState(); syncWithGoogle(true);
+      showToast(next ? '🌐 Políglota activado en la página web' : 'Idioma fijado al idioma base del país');
+      render();
+    };
+    window.applyStudioPlan = (planId) => {
+      const pl = MS_PLANS[planId];
+      if (!pl) return;
+      const inc = new Set(pl.includes);
+      state.config.activePlan = planId;
+      state.agents.forEach(a => {
+        if (inc.has(a.plan)) {
+          a.status = 'active';
+          a.unlocked = true;
+          a.cancelAt = '';
+        } else {
+          a.status = 'off';
+          a.unlocked = false;
+        }
+      });
+      const i18nOn = inc.has('pro');
+      state.config.polyglotEnabled = i18nOn;
+      saveState(); syncWithGoogle(true);
+      showToast(`Plan ${pl.name} aplicado (${pl.count} módulos activos)`);
+      render();
+    };
+    window.setModuleStatus = (id, status) => {
+      const a = state.agents.find(x => x.id === id);
+      if (!a) return;
+      a.status = status;
+      a.unlocked = (status === 'active' || status === 'trial');
+      if (status === 'trial') {
+        const d = new Date(); d.setDate(d.getDate() + 7);
+        a.trialEndsAt = d.toISOString().slice(0, 10);
+        a.cancelAt = '';
+      } else if (status === 'off') {
+        a.cancelAt = `día ${state.config.billingCutDay || 23}`;
+      } else {
+        a.cancelAt = '';
+      }
+      if (a.key === 'MS-I18N-409') {
+        state.config.polyglotEnabled = a.unlocked;
+      }
+      logActivity('MODULO_' + status.toUpperCase(), `${a.name} (${a.key})`);
+      saveState(); syncWithGoogle(true);
+      showToast(`${a.name}: ${status.toUpperCase()}`);
+      render();
+    };
+    window.setModuleWebhook = (id, url) => {
+      const a = state.agents.find(x => x.id === id);
+      if (!a) return;
+      a.webhookUrl = String(url || '').trim();
+      saveState();
+      showToast('Webhook guardado');
+    };
+    window.ownerToggleServicePause = (id) => {
+      const a = state.agents.find(x => x.id === id);
+      if (!a) return;
+      if (a.status === 'paused') {
+        a.status = 'active';
+        a.unlocked = true;
+        showToast(`▶ ${a.name} reanudado`);
+      } else {
+        a.status = 'paused';
+        a.unlocked = false;
+        showToast(`⏸ ${a.name} pausado (la mensualidad continúa)`);
+      }
+      logActivity('OWNER_PAUSE_TOGGLE', `${a.name} -> ${a.status}`);
+      saveState(); syncWithGoogle(true);
+      render();
+    };
+
+    // === EDITOR DE CARRUSEL HERO (URLs + Orden #1..#N) ===
+    window._heroCarouselEditorCard = () => {
+      const slides = (state.heroSlides || DEFAULT_HERO_SLIDES).slice().sort((a,b) => Number(a.order||0) - Number(b.order||0));
+      return `
+        <div class="bg-white rounded-3xl p-6 border border-arena shadow-tarjeta space-y-4 text-xs">
+          <div class="flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-widest text-vino">Publicación en index.html</span>
+              <h3 class="font-editorial text-2xl font-bold">Carrusel de Imágenes de la Cabecera</h3>
+              <p class="text-[11px] text-tintaSuave">Cambia el URL, etiqueta o el orden numérico (#1, #2, ...) de cada foto del carrusel principal. Los cambios se reflejan en tu página web.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="addHeroSlide()" class="px-3.5 py-2 rounded-xl bg-tinta hover:bg-vino text-white font-bold cursor-pointer">+ Agregar imagen</button>
+              <button type="button" onclick="resetHeroSlidesDefault()" class="px-3.5 py-2 rounded-xl bg-cremaSuave border border-arena text-tinta font-bold cursor-pointer">Restaurar 9 originales</button>
+            </div>
+          </div>
+          <div class="space-y-3">
+            ${slides.map((sl, idx) => `
+              <div class="p-3.5 rounded-2xl border ${sl.active!==false?'border-arena bg-crema/40':'border-amber-200 bg-amber-50/40 opacity-80'} flex flex-col md:flex-row items-start md:items-center gap-3">
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <span class="w-8 h-8 rounded-full bg-vino text-white font-extrabold flex items-center justify-center text-xs">#${idx + 1}</span>
+                  <div class="w-24 h-14 rounded-xl overflow-hidden bg-arena border border-arena shrink-0">
+                    <img src="${esc(sl.img || '')}" alt="${esc(sl.label || '')}" class="w-full h-full object-cover" onerror="this.style.opacity='0.2'" />
+                  </div>
+                </div>
+                <div class="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-2 w-full">
+                  <div class="sm:col-span-5">
+                    <label class="block text-[10px] font-bold text-tintaSuave mb-0.5">Etiqueta / Título</label>
+                    <input type="text" value="${esc(sl.label || '')}" onchange="updateHeroSlide('${sl.id}','label',this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-arena bg-white font-bold" />
+                  </div>
+                  <div class="sm:col-span-7">
+                    <label class="block text-[10px] font-bold text-tintaSuave mb-0.5">URL de la imagen</label>
+                    <input type="url" value="${esc(sl.img || '')}" onchange="updateHeroSlide('${sl.id}','img',this.value)" placeholder="https://..." class="w-full px-2.5 py-1.5 rounded-lg border border-arena bg-white font-mono text-[11px]" />
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" title="Subir" onclick="moveHeroSlide('${sl.id}',-1)" ${idx===0?'disabled':''} class="px-2.5 py-1.5 rounded-lg border border-arena bg-white font-bold cursor-pointer disabled:opacity-30">↑</button>
+                  <button type="button" title="Bajar" onclick="moveHeroSlide('${sl.id}',1)" ${idx===slides.length-1?'disabled':''} class="px-2.5 py-1.5 rounded-lg border border-arena bg-white font-bold cursor-pointer disabled:opacity-30">↓</button>
+                  <button type="button" onclick="toggleHeroSlide('${sl.id}')" class="px-2.5 py-1.5 rounded-lg font-bold cursor-pointer ${sl.active!==false?'bg-bosque/15 text-bosqueOscuro':'bg-amber-200 text-amber-900'}">${sl.active!==false?'Activa':'Oculta'}</button>
+                  <button type="button" title="Eliminar" onclick="deleteHeroSlide('${sl.id}')" class="px-2.5 py-1.5 rounded-lg border border-vino/30 text-vino bg-white font-bold cursor-pointer">🗑</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    };
+    function renumberHeroSlides() {
+      state.heroSlides.sort((a,b) => Number(a.order||0) - Number(b.order||0));
+      state.heroSlides.forEach((sl, i) => { sl.order = i + 1; });
+    }
+    window.updateHeroSlide = (id, field, val) => {
+      const sl = (state.heroSlides || []).find(x => x.id === id);
+      if (!sl) return;
+      sl[field] = String(val || '').trim();
+      saveState(); syncWithGoogle(true);
+      showToast('Carrusel actualizado y publicado');
+      render();
+    };
+    window.moveHeroSlide = (id, delta) => {
+      renumberHeroSlides();
+      const idx = state.heroSlides.findIndex(x => x.id === id);
+      const target = idx + delta;
+      if (idx < 0 || target < 0 || target >= state.heroSlides.length) return;
+      const tmp = state.heroSlides[idx];
+      state.heroSlides[idx] = state.heroSlides[target];
+      state.heroSlides[target] = tmp;
+      state.heroSlides.forEach((sl, i) => { sl.order = i + 1; });
+      saveState(); syncWithGoogle(true);
+      render();
+    };
+    window.toggleHeroSlide = (id) => {
+      const sl = (state.heroSlides || []).find(x => x.id === id);
+      if (!sl) return;
+      sl.active = (sl.active === false);
+      saveState(); syncWithGoogle(true);
+      render();
+    };
+    window.deleteHeroSlide = (id) => {
+      if ((state.heroSlides || []).length <= 1) { showToast('Debe quedar al menos 1 imagen', 'warn'); return; }
+      state.heroSlides = state.heroSlides.filter(x => x.id !== id);
+      renumberHeroSlides();
+      saveState(); syncWithGoogle(true);
+      render();
+    };
+    window.addHeroSlide = () => {
+      if (!Array.isArray(state.heroSlides)) state.heroSlides = DEFAULT_HERO_SLIDES.map(sl => ({ ...sl }));
+      state.heroSlides.push({
+        id: 'hs-' + Date.now(),
+        order: state.heroSlides.length + 1,
+        img: '',
+        label: 'NUEVA IMAGEN',
+        active: true
+      });
+      saveState(); render();
+    };
+    window.resetHeroSlidesDefault = () => {
+      state.heroSlides = DEFAULT_HERO_SLIDES.map(sl => ({ ...sl }));
+      saveState(); syncWithGoogle(true);
+      showToast('Carrusel restaurado a las 9 fotos originales');
+      render();
+    };
 
     window.getDotHtml = (st) => {
       const cls = st === 'active' ? 'bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.2)]'

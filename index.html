@@ -135,7 +135,11 @@
       background-position: center center;
       background-repeat: no-repeat;
       transform: none;
+      filter: brightness(1.04) contrast(1.05) saturate(1.04);
       transition: opacity 0.9s ease-in-out;
+    }
+    .hero-text-shadow {
+      text-shadow: 0 2px 16px rgba(20, 12, 16, 0.55);
     }
 
     .hero-bg-layer.active {
@@ -209,8 +213,21 @@
           data-open-citador
           class="px-5 py-2.5 rounded-full bg-vino hover:bg-vinoOscuro text-white text-sm font-semibold shadow-sm transition transform active:scale-95 cursor-pointer"
         >
-          Agendar Cita
+          <span data-i18n="navBook">Agendar Cita</span>
         </button>
+
+        <select
+          id="polyglotLangSelector"
+          aria-label="Language"
+          onchange="window.setSiteLanguage && window.setSiteLanguage(this.value)"
+          class="hidden px-2.5 py-2 rounded-full border border-dorado/60 bg-white/90 text-tinta text-xs font-bold cursor-pointer focus:outline-none focus:ring-2 focus:ring-vino/30"
+        >
+          <option value="es">ES · Español</option>
+          <option value="en">EN · English</option>
+          <option value="fr">FR · Français</option>
+          <option value="zh">ZH · 中文</option>
+          <option value="ar">AR · العربية</option>
+        </select>
 
         <button
           type="button"
@@ -236,6 +253,27 @@
       <button type="button" data-open-catalog="Todas" class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-vino hover:bg-cremaSuave">
         Ver catálogo completo
       </button>
+      <div id="mobilePolyglotWrap" class="hidden pt-2 border-t border-arena/70">
+        <label for="mobilePolyglotSelect" class="block px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-tintaSuave">Idioma / Language</label>
+        <select
+          id="mobilePolyglotSelect"
+          onchange="window.setSiteLanguage && window.setSiteLanguage(this.value)"
+          class="w-full px-3 py-2 rounded-xl border border-dorado/60 bg-white text-tinta text-sm font-bold"
+        >
+          <option value="es">ES · Español</option>
+          <option value="en">EN · English</option>
+          <option value="fr">FR · Français</option>
+          <option value="zh">ZH · 中文</option>
+          <option value="ar">AR · العربية</option>
+        </select>
+      </div>
+    </div>
+    <div id="polyglotBanner" class="hidden bg-tinta text-crema px-4 py-2 text-xs">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-3">
+        <span id="polyglotBannerText">We noticed your browser uses another language. Switch now?</span>
+        <button type="button" id="polyglotBannerAccept" class="px-3 py-1 rounded-full bg-dorado text-tinta font-bold cursor-pointer hover:bg-doradoSuave transition">Switch</button>
+        <button type="button" id="polyglotBannerDismiss" class="px-2.5 py-1 rounded-full border border-white/25 text-white/80 hover:text-white cursor-pointer">×</button>
+      </div>
     </div>
   </header>
 
@@ -246,10 +284,10 @@
     <div id="heroBgLayerA" class="hero-bg-layer active" style="background-image: url('https://i.ibb.co/svCZyJqj/Masaje.webp');"></div>
     <div id="heroBgLayerB" class="hero-bg-layer inactive" style="background-image: url('https://i.ibb.co/tMVYKTgZ/Faciales.webp');"></div>
 
-    <!-- Overlay oscuro legible -->
+    <!-- Overlay equilibrado para mayor nitidez y lectura limpia -->
     <div
       class="absolute inset-0 z-10"
-      style="background: linear-gradient(100deg, rgba(38, 26, 30, 0.85) 0%, rgba(38, 26, 30, 0.64) 55%, rgba(124, 63, 85, 0.28) 100%);"
+      style="background: linear-gradient(100deg, rgba(32, 20, 24, 0.56) 0%, rgba(32, 20, 24, 0.34) 55%, rgba(124, 63, 85, 0.14) 100%);"
     ></div>
 
     <div class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 w-full">
@@ -261,11 +299,11 @@
             <span>5.0 en Google · Ciudad Juárez</span>
           </div>
 
-          <h1 class="font-editorial text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.08] tracking-tight text-white">
+          <h1 id="heroTitleText" class="font-editorial text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.08] tracking-tight text-white hero-text-shadow">
             Tu momento de cuidado, armonía y belleza hecha con el alma.
           </h1>
 
-          <p class="text-base sm:text-lg text-cremaSuave/95 max-w-2xl leading-relaxed font-normal">
+          <p id="heroSubText" class="text-base sm:text-lg text-white/95 max-w-2xl leading-relaxed font-normal hero-text-shadow">
             Un espacio cálido y profesional en Av. Benito Juárez 378, Col. Centro, Ciudad Juárez: masajes, acupuntura, auriculoterapia, ventosas, faciales, aparatología, pestañas, uñas, cabello y depilación.
           </p>
 
@@ -356,7 +394,7 @@
           Reservar Promoción
         </button>
       </div>
-      <div id="miniposPromosGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      <div id="miniposPromosGrid" class="flex flex-wrap justify-center gap-6"></div>
     </div>
   </section>
 
@@ -553,7 +591,7 @@
       <div id="academyInPersonGrid" class="hidden mt-8 grid grid-cols-1 md:grid-cols-2 gap-6"></div>
 
       <!-- Grid con los 13 Programas Digitales de Hotmart -->
-      <div id="academyHotmartGrid" class="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      <div id="academyHotmartGrid" class="mt-8 flex flex-wrap justify-center gap-6"></div>
     </div>
   </section>
 
@@ -1108,17 +1146,39 @@
       /* -------------------------------------------------------------------
          1. CARRUSEL DE 9 DIAPOSITIVAS EN EL HERO
       ------------------------------------------------------------------- */
-      const HERO_SLIDES = [
-        { img: 'https://i.ibb.co/svCZyJqj/Masaje.webp', label: 'MASAJES Y SPA' },
-        { img: 'https://i.ibb.co/tMVYKTgZ/Faciales.webp', label: 'FACIALES PERSONALIZADOS' },
-        { img: 'https://i.ibb.co/FqD68rFb/Manicura.webp', label: 'UÑAS, MANICURA Y PEDICURA' },
-        { img: 'https://i.ibb.co/0pzWXS0n/Extensi-n-de-Pesta-as.webp', label: 'EXTENSIÓN DE PESTAÑAS Y MIRADA' },
-        { img: 'https://i.ibb.co/Rpf04sFV/Acopuntura.webp', label: 'ACUPUNTURA TERAPÉUTICA' },
-        { img: 'https://i.ibb.co/WvX0ks8B/Auriculoterapia.webp', label: 'AURICULOTERAPIA' },
-        { img: 'https://i.ibb.co/XrTk0YKf/Ventosas.webp', label: 'TERAPIA CON VENTOSAS' },
-        { img: 'https://i.ibb.co/HfmMgVBb/Pedicura.webp', label: 'PEDICURA SPA' },
-        { img: 'https://i.ibb.co/TMJQV68v/Cabello.webp', label: 'SPA CAPILAR Y CUIDADO DEL CABELLO' }
+      const DEFAULT_HERO_SLIDES = [
+        { order: 1, img: 'https://i.ibb.co/svCZyJqj/Masaje.webp', label: 'MASAJES Y SPA', active: true },
+        { order: 2, img: 'https://i.ibb.co/tMVYKTgZ/Faciales.webp', label: 'FACIALES PERSONALIZADOS', active: true },
+        { order: 3, img: 'https://i.ibb.co/FqD68rFb/Manicura.webp', label: 'UÑAS, MANICURA Y PEDICURA', active: true },
+        { order: 4, img: 'https://i.ibb.co/0pzWXS0n/Extensi-n-de-Pesta-as.webp', label: 'EXTENSIÓN DE PESTAÑAS Y MIRADA', active: true },
+        { order: 5, img: 'https://i.ibb.co/Rpf04sFV/Acopuntura.webp', label: 'ACUPUNTURA TERAPÉUTICA', active: true },
+        { order: 6, img: 'https://i.ibb.co/WvX0ks8B/Auriculoterapia.webp', label: 'AURICULOTERAPIA', active: true },
+        { order: 7, img: 'https://i.ibb.co/XrTk0YKf/Ventosas.webp', label: 'TERAPIA CON VENTOSAS', active: true },
+        { order: 8, img: 'https://i.ibb.co/HfmMgVBb/Pedicura.webp', label: 'PEDICURA SPA', active: true },
+        { order: 9, img: 'https://i.ibb.co/TMJQV68v/Cabello.webp', label: 'SPA CAPILAR Y CUIDADO DEL CABELLO', active: true }
       ];
+      let heroCarouselTimer = null;
+
+      function getActiveHeroSlides() {
+        try {
+          const cfg = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMIN_CONFIG) || '{}') || {};
+          if (Array.isArray(cfg.heroSlides) && cfg.heroSlides.length > 0) {
+            const cleaned = cfg.heroSlides
+              .filter(function (sl) { return sl && sl.active !== false && String(sl.img || sl.imageUrl || '').trim(); })
+              .map(function (sl, i) {
+                return {
+                  order: Number(sl.order || (i + 1)),
+                  img: String(sl.img || sl.imageUrl || '').trim(),
+                  label: String(sl.label || sl.title || ('Diapositiva ' + (i + 1))).trim(),
+                  active: true
+                };
+              })
+              .sort(function (a, b) { return a.order - b.order; });
+            if (cleaned.length > 0) return cleaned;
+          }
+        } catch (e) {}
+        return DEFAULT_HERO_SLIDES.slice();
+      }
 
       function initHeroCarousel() {
         const layerA = document.getElementById('heroBgLayerA');
@@ -1127,8 +1187,24 @@
         const captionLabel = document.getElementById('heroCaptionLabel');
         if (!layerA || !layerB || !dotsContainer) return;
 
+        if (heroCarouselTimer) {
+          clearInterval(heroCarouselTimer);
+          heroCarouselTimer = null;
+        }
+        const HERO_SLIDES = getActiveHeroSlides();
         let activeIdx = 0;
         let showA = true;
+
+        // Mostrar inmediatamente la diapositiva #1 configurada
+        layerA.style.backgroundImage = "url('" + HERO_SLIDES[0].img + "')";
+        layerA.classList.remove('inactive');
+        layerA.classList.add('active');
+        layerB.classList.remove('active');
+        layerB.classList.add('inactive');
+        if (HERO_SLIDES[1]) {
+          layerB.style.backgroundImage = "url('" + HERO_SLIDES[1].img + "')";
+        }
+        if (captionLabel) captionLabel.textContent = HERO_SLIDES[0].label;
 
         function renderDots() {
           dotsContainer.innerHTML = HERO_SLIDES.map(function (slide, idx) {
@@ -1139,7 +1215,7 @@
               '" aria-label="' +
               escapeHTML(slide.label) +
               '" class="h-2.5 rounded-full transition-all cursor-pointer ' +
-              (isCurrent ? 'w-8 bg-dorado' : 'w-2.5 bg-white/45 hover:bg-white/80') +
+              (isCurrent ? 'w-8 bg-dorado' : 'w-2.5 bg-white/55 hover:bg-white/90') +
               '"></button>'
             );
           }).join('');
@@ -1155,6 +1231,7 @@
         }
 
         function goToSlide(nextIdx) {
+          if (HERO_SLIDES.length <= 1) return;
           activeIdx = (nextIdx + HERO_SLIDES.length) % HERO_SLIDES.length;
           const slide = HERO_SLIDES[activeIdx];
           const incoming = showA ? layerB : layerA;
@@ -1173,10 +1250,152 @@
         }
 
         renderDots();
-        setInterval(function () {
-          goToSlide(activeIdx + 1);
-        }, 5000);
+        if (HERO_SLIDES.length > 1) {
+          heroCarouselTimer = setInterval(function () {
+            goToSlide(activeIdx + 1);
+          }, 5000);
+        }
       }
+      window.refreshHeroCarousel = initHeroCarousel;
+
+      /* -------------------------------------------------------------------
+         1B. MOTOR POLÍGLOTA (i18n controlado desde el Panel / País)
+      ------------------------------------------------------------------- */
+      const I18N_DICT = {
+        es: {
+          navBook: 'Agendar Cita',
+          heroTitle: 'Tu momento de cuidado, armonía y belleza hecha con el alma.',
+          heroSub: 'Un espacio cálido y profesional en Av. Benito Juárez 378, Col. Centro, Ciudad Juárez: masajes, acupuntura, auriculoterapia, ventosas, faciales, aparatología, pestañas, uñas, cabello y depilación.',
+          ctaBook: 'Agendar Cita en Línea',
+          ctaCatalog: 'Ver catálogo',
+          suggest: 'Detectamos tu navegador en otro idioma. ¿Deseas cambiar el sitio?',
+          switchBtn: 'Cambiar idioma'
+        },
+        en: {
+          navBook: 'Book Now',
+          heroTitle: 'Your moment of care, harmony, and beauty crafted with soul.',
+          heroSub: 'A warm, professional studio at Av. Benito Juárez 378, Downtown Ciudad Juárez: massages, acupuncture, auriculotherapy, cupping, facials, aesthetics tech, lashes, nails, hair, and waxing.',
+          ctaBook: 'Book Appointment Online',
+          ctaCatalog: 'View Catalog',
+          suggest: 'We detected your browser uses English. Would you like to view this page in English?',
+          switchBtn: 'Switch to English'
+        },
+        fr: {
+          navBook: 'Réserver',
+          heroTitle: 'Votre moment de soin, d’harmonie et de beauté fait avec âme.',
+          heroSub: 'Un espace chaleureux et professionnel à Av. Benito Juárez 378, Centre, Ciudad Juárez : massages, acupuncture, auriculothérapie, ventouses, soins du visage, cils, ongles et cheveux.',
+          ctaBook: 'Réserver en ligne',
+          ctaCatalog: 'Voir le catalogue',
+          suggest: 'Votre navigateur est en français. Voulez-vous changer la langue ?',
+          switchBtn: 'Passer en français'
+        },
+        zh: {
+          navBook: '立即预约',
+          heroTitle: '用心打造的专属呵护、和谐与美丽时光。',
+          heroSub: '位于华雷斯城中心 Av. Benito Juárez 378 的温暖专业空间：按摩、针灸、耳穴疗法、拔罐、面部护理、美睫、美甲、美发与脱毛。',
+          ctaBook: '在线预约',
+          ctaCatalog: '查看项目目录',
+          suggest: '检测到您的浏览器使用中文，是否切换页面语言？',
+          switchBtn: '切换为中文'
+        },
+        ar: {
+          navBook: 'احجز الآن',
+          heroTitle: 'لحظتك من العناية والانسجام والجمال المصنوع من القلب.',
+          heroSub: 'مساحة دافئة واحترافية في وسط سيوداد خواريز: مساج، إبر صينية، علاج الأذن، حجامة، عناية بالبشرة، رموش، أظافر، شعر وإزالة شعر.',
+          ctaBook: 'احجز موعدك عبر الإنترنت',
+          ctaCatalog: 'عرض القائمة',
+          suggest: 'تم اكتشاف أن متصفحك يستخدم اللغة العربية. هل تريد تبديل اللغة؟',
+          switchBtn: 'التبديل للعربية'
+        }
+      };
+
+      function getCountryBaseLang(countryCode) {
+        const cc = String(countryCode || 'MX').toUpperCase();
+        if (cc === 'US' || cc === 'CA' || cc === 'UK' || cc === 'GB') return 'en';
+        return 'es';
+      }
+
+      function applyLanguagePack(langCode) {
+        const lang = I18N_DICT[langCode] ? langCode : 'es';
+        const d = I18N_DICT[lang];
+        document.documentElement.lang = lang;
+        document.documentElement.dir = (lang === 'ar') ? 'rtl' : 'ltr';
+        const titleEl = document.getElementById('heroTitleText');
+        const subEl = document.getElementById('heroSubText');
+        if (titleEl) titleEl.textContent = d.heroTitle;
+        if (subEl) subEl.textContent = d.heroSub;
+        document.querySelectorAll('[data-i18n="navBook"]').forEach(function (el) { el.textContent = d.navBook; });
+        const ctaBook = document.querySelector('#inicio [data-open-citador]');
+        const ctaCat = document.querySelector('#inicio [data-open-catalog]');
+        if (ctaBook) ctaBook.textContent = d.ctaBook;
+        if (ctaCat) ctaCat.textContent = d.ctaCatalog;
+        const sel = document.getElementById('polyglotLangSelector');
+        const msel = document.getElementById('mobilePolyglotSelect');
+        if (sel) sel.value = lang;
+        if (msel) msel.value = lang;
+      }
+
+      window.setSiteLanguage = function (langCode) {
+        const lang = I18N_DICT[langCode] ? langCode : 'es';
+        try { localStorage.setItem('meraki_lang_pref_v1', lang); } catch (e) {}
+        applyLanguagePack(lang);
+        const banner = document.getElementById('polyglotBanner');
+        if (banner) banner.classList.add('hidden');
+      };
+
+      function initPolyglot() {
+        let cfg = {};
+        try { cfg = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMIN_CONFIG) || '{}') || {}; } catch (e) {}
+        const enabled = Boolean(cfg.polyglotEnabled);
+        const baseLang = getCountryBaseLang(cfg.countryCode || 'MX');
+        const sel = document.getElementById('polyglotLangSelector');
+        const mWrap = document.getElementById('mobilePolyglotWrap');
+        const banner = document.getElementById('polyglotBanner');
+
+        if (!enabled) {
+          if (sel) sel.classList.add('hidden');
+          if (mWrap) mWrap.classList.add('hidden');
+          if (banner) banner.classList.add('hidden');
+          applyLanguagePack(baseLang);
+          return;
+        }
+
+        if (sel) sel.classList.remove('hidden');
+        if (mWrap) mWrap.classList.remove('hidden');
+
+        let savedLang = '';
+        let dismissed = false;
+        try {
+          savedLang = localStorage.getItem('meraki_lang_pref_v1') || '';
+          dismissed = localStorage.getItem('meraki_lang_banner_dismissed') === '1';
+        } catch (e) {}
+
+        const activeLang = (savedLang && I18N_DICT[savedLang]) ? savedLang : baseLang;
+        applyLanguagePack(activeLang);
+
+        const browserRaw = String((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
+        const detected = browserRaw.slice(0, 2);
+        if (banner && !savedLang && !dismissed && detected && I18N_DICT[detected] && detected !== activeLang) {
+          const bText = document.getElementById('polyglotBannerText');
+          const bAcc = document.getElementById('polyglotBannerAccept');
+          const bDis = document.getElementById('polyglotBannerDismiss');
+          if (bText) bText.textContent = I18N_DICT[detected].suggest;
+          if (bAcc) {
+            bAcc.textContent = I18N_DICT[detected].switchBtn;
+            bAcc.onclick = function () { window.setSiteLanguage(detected); };
+          }
+          if (bDis) {
+            bDis.onclick = function () {
+              banner.classList.add('hidden');
+              try { localStorage.setItem('meraki_lang_banner_dismissed', '1'); } catch (e) {}
+            };
+          }
+          banner.classList.remove('hidden');
+        } else if (banner) {
+          banner.classList.add('hidden');
+        }
+      }
+      window.initPolyglot = initPolyglot;
 
       /* -------------------------------------------------------------------
          2. CATÁLOGO EXACTO DE 99 SERVICIOS (9 CATEGORÍAS REALES · PRECIOS $)
@@ -1773,7 +1992,8 @@
 
         const ipGrid = document.getElementById('academyInPersonGrid');
         if (ipGrid) {
-          const activeIP = inPersonList.filter(function (c) { return c && c.active !== false; });
+          ipGrid.className = 'hidden flex flex-wrap justify-center gap-6 mb-8';
+          const activeIP = inPersonList.filter(function (c) { return c && c.active !== false; }).slice(0, 6);
           if (activeIP.length > 0) {
             ipGrid.classList.remove('hidden');
             ipGrid.innerHTML = activeIP.map(function (c) {
@@ -1782,7 +2002,7 @@
                 ? '<div class="aspect-[16/9] w-full bg-arena overflow-hidden"><img src="' + escapeHTML(c.imageUrl) + '" alt="' + escapeHTML(c.title || '') + '" class="w-full h-full object-cover" loading="lazy" /></div>'
                 : '';
               return (
-                '<article class="bg-[#fffdfb] rounded-3xl overflow-hidden border border-dorado/60 shadow-tarjeta flex flex-col justify-between">' +
+                '<article class="w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] max-w-md bg-[#fffdfb] rounded-3xl overflow-hidden border border-dorado/60 shadow-tarjeta flex flex-col justify-between">' +
                 '<div>' + imgHtml +
                 '<div class="p-6 space-y-2">' +
                 '<span class="inline-block px-3 py-1 rounded-full bg-vinoClaro text-vino text-[11px] font-bold uppercase">Curso Presencial Meraki</span>' +
@@ -1995,11 +2215,11 @@
         if (navLink) navLink.classList.remove('hidden');
         if (mobileLink) mobileLink.classList.remove('hidden');
 
-        grid.innerHTML = offers
+        grid.innerHTML = offers.slice(0, 6)
           .map(function (off) {
             const promoImg = off.imageUrl || off.imagen || '';
             return (
-              '<article class="bg-[#fffdfb] rounded-3xl overflow-hidden border border-dorado/50 shadow-tarjeta flex flex-col justify-between">' +
+              '<article class="w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] max-w-md bg-[#fffdfb] rounded-3xl overflow-hidden border border-dorado/50 shadow-tarjeta flex flex-col justify-between">' +
               (promoImg ? '<div class="aspect-[16/9] w-full bg-arena overflow-hidden"><img src="' + escapeHTML(promoImg) + '" alt="' + escapeHTML(off.title || 'Promoción Meraki') + '" class="w-full h-full object-cover" loading="lazy" /></div>' : '') +
               '<div class="p-6 flex flex-col justify-between gap-4 flex-1">' +
               '<div class="space-y-2">' +
@@ -2999,7 +3219,10 @@
             hotmartCourses: Array.isArray(d.hotmartCourses) ? d.hotmartCourses : [],
             inPersonCourses: Array.isArray(d.inPersonCourses) ? d.inPersonCourses : [],
             publicWebUrl: d.publicWebUrl || 'https://marquezstudio.github.io/meraki/',
-            socialLinks: (d.socialLinks && typeof d.socialLinks === 'object') ? d.socialLinks : {}
+            socialLinks: (d.socialLinks && typeof d.socialLinks === 'object') ? d.socialLinks : {},
+            heroSlides: Array.isArray(d.heroSlides) ? d.heroSlides : [],
+            countryCode: d.countryCode || 'MX',
+            polyglotEnabled: Boolean(d.polyglotEnabled)
           }));
           if (Array.isArray(d.pubs)) {
             localStorage.setItem(STORAGE_KEYS.PUBLICACIONES, JSON.stringify(d.pubs));
@@ -3028,6 +3251,8 @@
           renderMiniposPromotions();
           renderAcademySection();
           renderSocialLinks(d.socialLinks);
+          if (typeof window.refreshHeroCarousel === 'function') window.refreshHeroCarousel();
+          if (typeof window.initPolyglot === 'function') window.initPolyglot();
         } catch (e) {}
       }
 
@@ -3417,6 +3642,7 @@
 
       // Arranque inicial
       initHeroCarousel();
+      initPolyglot();
       renderMiniposPromotions();
       renderNineSpecialties();
       renderAcademySection();

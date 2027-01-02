@@ -251,19 +251,19 @@
     const performsServices = u => Boolean(u && empHasRole(u, 'SPECIALIST'));
 
     const HOTMART_COURSES = [
-      { id: 'hm-01', title: 'Extensiones de Pestañas - De Cero a Experta' },
-      { id: 'hm-02', title: 'Técnicas Avanzadas para Pedicuristas' },
-      { id: 'hm-03', title: 'Extensionista Experta' },
-      { id: 'hm-04', title: 'Exfoliantes Corporales: Aprende y Emprende' },
-      { id: 'hm-05', title: 'Colorista Experto 2.0' },
-      { id: 'hm-06', title: 'El Arte de las Mantequillas Corporales' },
-      { id: 'hm-07', title: 'Maquillaje Perfecto 2.0' },
-      { id: 'hm-08', title: 'Método Lash Art' },
-      { id: 'hm-09', title: 'Manicura Rusa High Level' },
-      { id: 'hm-10', title: 'BB Glow + BB Lips' },
-      { id: 'hm-11', title: 'Mantequilla Corporal Perfecta en 72 Horas' },
-      { id: 'hm-12', title: 'Workshop Restauración de Cejas' },
-      { id: 'hm-13', title: 'Depilación con Cera 3 en 1 + Bonos' }
+      { id: 'hm-01', order: 1, category: 'Pestañas y Mirada', title: 'Extensiones de Pestañas - De Cero a Experta', imageUrl: 'https://i.ibb.co/bRLwTQp8/Extensiones-de-pesta-as-De-Cero-a-Experta.webp', url: 'https://go.hotmart.com/Q108160193L', desc: 'Domina técnica clásica, aislamiento limpio, curvaturas y retención profesional paso a paso.' },
+      { id: 'hm-02', order: 2, category: 'Uñas y Pedicura', title: 'Técnicas Avanzadas para Pedicuristas', imageUrl: 'https://i.ibb.co/C363fMKb/T-cnicas-Avanzadas-para-Pedicuristas.webp', url: 'https://go.hotmart.com/M108160238N', desc: 'Protocolos avanzados de cuidado podal, higiene, esmaltado y acabados impecables en cabina.' },
+      { id: 'hm-03', order: 3, category: 'Pestañas y Mirada', title: 'Extensionista Experta', imageUrl: 'https://i.ibb.co/jqc554Z/Extensionista-Experta.webp', url: 'https://go.hotmart.com/T108160551B', desc: 'Perfecciona diseño de mirada, mapeo personalizado y retención duradera para clientas exigentes.' },
+      { id: 'hm-04', order: 4, category: 'Cosmética Natural', title: 'Exfoliantes Corporales: Aprende y Emprende desde Casa', imageUrl: 'https://i.ibb.co/dJrRYFDQ/Exfoliantes-Corporales-Aprende-y-Emprende-desde-Casa.webp', url: 'https://go.hotmart.com/S108160622K', desc: 'Elabora exfoliantes artesanales con texturas sensoriales para uso en spa o venta propia.' },
+      { id: 'hm-05', order: 5, category: 'Cabello y Color', title: 'Colorista Experto 2.0', imageUrl: 'https://i.ibb.co/4Z4DCFrc/Colorista-Experto-2-0.webp', url: 'https://go.hotmart.com/G108160770D', desc: 'Domina colorimetría capilar, neutralización, mechas y tonos luminosos con seguridad.' },
+      { id: 'hm-06', order: 6, category: 'Cosmética Natural', title: 'El Arte de las Mantequillas Corporales', imageUrl: 'https://i.ibb.co/JFvchhNN/El-Arte-de-las-Mantequillas-Corporales.webp', url: 'https://go.hotmart.com/O108160881A', desc: 'Fórmulas batidas de hidratación profunda con ingredientes botánicos para cabina y venta.' },
+      { id: 'hm-07', order: 7, category: 'Maquillaje', title: 'Maquillaje Perfecto 2.0', imageUrl: 'https://i.ibb.co/6JbhmgfS/Maquillaje-Perfecto-2-0.webp', url: 'https://go.hotmart.com/A108173776T', desc: 'Preparación de piel, visagismo y acabados sociales o editoriales de larga duración.' },
+      { id: 'hm-08', order: 8, category: 'Pestañas y Mirada', title: 'Método Lash Art', imageUrl: 'https://i.ibb.co/jZqSh8jV/M-todo-Lash-Art.webp', url: 'https://go.hotmart.com/O108173798R', desc: 'Técnicas artísticas y efectos modernos en extensiones de pestañas para destacar tu trabajo.' },
+      { id: 'hm-09', order: 9, category: 'Uñas y Pedicura', title: 'Manicura Rusa High Level', imageUrl: 'https://i.ibb.co/1G3dGYdV/Manicura-Rusa-High-Level.webp', url: 'https://go.hotmart.com/P108173814A', desc: 'Limpieza avanzada de cutícula, nivelación perfecta y esmaltado cercano a cutícula.' },
+      { id: 'hm-10', order: 10, category: 'Faciales y Cejas', title: 'BB Glow + BB Lips', imageUrl: 'https://i.ibb.co/20JKdYWK/BB-Glow-BB-Lips.webp', url: 'https://go.hotmart.com/F108173819C', desc: 'Protocolos estéticos de luminosidad facial y revitalización de color e hidratación en labios.' },
+      { id: 'hm-11', order: 11, category: 'Cosmética Natural', title: 'Crea tu Mantequilla Corporal Perfecta en 72 Horas', imageUrl: 'https://i.ibb.co/yBR0CTnf/Crea-tu-Mantequilla-Corporal-Perfecta-en-72-Horas.webp', url: 'https://go.hotmart.com/S108173840V', desc: 'Guía práctica acelerada para formular y lanzar tu línea corporal en tiempo récord.' },
+      { id: 'hm-12', order: 12, category: 'Faciales y Cejas', title: 'Workshop Restauración de Cejas', imageUrl: 'https://i.ibb.co/tTWxnr3w/Workshop-Restauraci-n-de-Cejas.webp', url: 'https://go.hotmart.com/Y108173865S', desc: 'Diseño anatómico, recuperación y técnicas profesionales para cejas armoniosas.' },
+      { id: 'hm-13', order: 13, category: 'Depilación', title: 'Curso Profesional de Depilación con Cera 3 en 1 + Bonos', imageUrl: 'https://i.ibb.co/JRqw7LXv/Curso-Profesional-de-Depilaci-n-con-Cera-3-en-1-Bonos.webp', url: 'https://go.hotmart.com/U108173878Q', desc: 'Domina cera española, tibia y roll-on con técnicas cómodas y protocolos de higiene.' }
     ];
 
     const todayStr = (offset = 0) => {
@@ -723,10 +723,11 @@
           { id:'REF-2', name:'Pilates Reformer Centro', niche:'Bienestar', phone:'656-987-6543', benefit:'15% en masaje descontracturante', count: demo ? 3 : 0, active:true }
         ],
         webPromos: [
-          { id:'PUB-1', title:'Ritual Facial Meraki + Diagnóstico', tag:'Especial del Mes', description:'Renueva tu piel en Av. Benito Juárez 378.', price:460, imageUrl:'', active:true },
-          { id:'PUB-2', title:'Línea Botánica SEYTÚ & Sobres Omnilife', tag:'Cuidado en Casa', description:'Adquiere tus sueros y sobres por unidad directo en estudio.', price:0, imageUrl:'', active:true }
+          { id:'PUB-FS-1', title:'Fast Solution Plus Original', tag:'Oferta 90 Días', description:'Fast Solution (de Natura Vive, en México) es un suplemento alimenticio en cápsulas —no un medicamento— cuya base principal es la L-carnitina', price:300, validUntil:'2027-03-25', imageUrl:'', active:true, chargeEnabled:true },
+          { id:'PUB-VC-2', title:'Vidafy Curcuma', tag:'Oferta 90 Días', description:'Vidafy es una marca de suplementos alimenticios y bienestar enfocada en extractos líquidos de cúrcuma y fórmulas con tecnología de absorción (como BioMS™)', price:1550, validUntil:'2027-03-25', imageUrl:'', active:true, chargeEnabled:true },
+          { id:'PUB-BP-3', title:'Breas Beauty Products', tag:'Especial del Mes', description:'Es una marca de cuidado capilar de enfoque profesional (sin parabenos) que maneja distintos shampoos según lo que busque tu cabello', price:550, validUntil:'2027-01-24', imageUrl:'', active:true, chargeEnabled:true }
         ],
-        hotmartCourses: HOTMART_COURSES.map(c => ({ id: c.id, title: c.title, url: 'https://hotmart.com', imageUrl: '', priceUSD: 0, active: true })),
+        hotmartCourses: HOTMART_COURSES.map((c, i) => ({ id: c.id, order: i + 1, category: c.category || 'Especialidad Online', title: c.title, url: c.url, imageUrl: c.imageUrl, desc: c.desc || '', priceUSD: 0, active: true })),
         inPersonCourses: [
           { id:'CP-1', title:'Taller Presencial de Laminado de Cejas & Lash Lifting', date:'Próximamente', priceMXN:1800, description:'Incluye kit inicial y diploma Meraki Studio.', imageUrl:'', active:true }
         ],
@@ -1024,6 +1025,35 @@
       });
       if (!Array.isArray(st.heroSlides) || st.heroSlides.length === 0) {
         st.heroSlides = DEFAULT_HERO_SLIDES.map(sl => ({ ...sl }));
+      }
+      // Enriquecer cursos Hotmart existentes con URL/portada real si venían vacíos o genéricos
+      if (!Array.isArray(st.hotmartCourses) || st.hotmartCourses.length === 0) {
+        st.hotmartCourses = HOTMART_COURSES.map((c, i) => ({ id: c.id, order: i + 1, category: c.category, title: c.title, url: c.url, imageUrl: c.imageUrl, desc: c.desc, priceUSD: 0, active: true }));
+      } else {
+        const hmMap = {};
+        HOTMART_COURSES.forEach(c => { hmMap[c.id] = c; });
+        st.hotmartCourses = st.hotmartCourses.map((c, i) => {
+          const base = hmMap[c.id];
+          return {
+            ...c,
+            order: Number(c.order || i + 1),
+            category: c.category || (base && base.category) || 'Especialidad Online',
+            title: c.title || (base && base.title) || 'Curso Hotmart',
+            url: (c.url && c.url !== 'https://hotmart.com') ? c.url : ((base && base.url) || 'https://hotmart.com'),
+            imageUrl: c.imageUrl || (base && base.imageUrl) || '',
+            desc: c.desc || (base && base.desc) || '',
+            active: c.active !== false
+          };
+        });
+      }
+      // Restaurar las 3 promos reales SOLO si el estado sigue con los 2 demos de fábrica
+      if (Array.isArray(st.webPromos) && st.webPromos.length === 2 &&
+          st.webPromos.some(p => p.id === 'PUB-1') && st.webPromos.some(p => p.id === 'PUB-2')) {
+        st.webPromos = [
+          { id:'PUB-FS-1', title:'Fast Solution Plus Original', tag:'Oferta 90 Días', description:'Fast Solution (de Natura Vive, en México) es un suplemento alimenticio en cápsulas —no un medicamento— cuya base principal es la L-carnitina', price:300, validUntil:'2027-03-25', imageUrl:'', active:true, chargeEnabled:true },
+          { id:'PUB-VC-2', title:'Vidafy Curcuma', tag:'Oferta 90 Días', description:'Vidafy es una marca de suplementos alimenticios y bienestar enfocada en extractos líquidos de cúrcuma y fórmulas con tecnología de absorción (como BioMS™)', price:1550, validUntil:'2027-03-25', imageUrl:'', active:true, chargeEnabled:true },
+          { id:'PUB-BP-3', title:'Breas Beauty Products', tag:'Especial del Mes', description:'Es una marca de cuidado capilar de enfoque profesional (sin parabenos) que maneja distintos shampoos según lo que busque tu cabello', price:550, validUntil:'2027-01-24', imageUrl:'', active:true, chargeEnabled:true }
+        ];
       }
       st.config = st.config || {};
       if (!st.config.countryCode) st.config.countryCode = 'MX';
@@ -4129,43 +4159,15 @@ Redes: @merakistudiojrz`;
 
           ${buildAgencyAccountHTML(true)}
 
-          <div class="bg-white rounded-3xl p-6 border border-arena shadow-tarjeta space-y-4">
-            <div class="flex flex-wrap justify-between items-center gap-2">
-              <div><span class="text-[10px] font-extrabold uppercase tracking-widest text-vino">Academia Online</span><h3 class="font-editorial text-2xl font-bold">Cursos Hotmart (${(state.hotmartCourses||[]).length})</h3></div>
-            </div>
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs">
-              <div class="lg:col-span-7 space-y-2 max-h-80 overflow-y-auto pr-1">
-                ${(state.hotmartCourses||[]).map(c=>`
-                  <div class="p-3 rounded-2xl bg-crema border border-arena flex justify-between items-center gap-2">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                      ${c.imageUrl?`<img src="${esc(c.imageUrl)}" onerror="this.style.display='none'" class="w-10 h-10 rounded-xl object-cover border border-arena shrink-0" />`:''}
-                      <div class="min-w-0"><b class="block truncate ${c.active!==false?'':'line-through text-tintaSuave'}">${esc(c.title)}</b><span class="text-[10px] text-tintaSuave truncate block">${esc(c.url||'')}</span></div>
-                    </div>
-                    <div class="flex gap-1 shrink-0">
-                      <button type="button" onclick="togHotmartCourse('${c.id}')" class="px-2 py-1 rounded font-bold cursor-pointer ${c.active!==false?'bg-emerald-100 text-bosqueOscuro':'bg-arena'}">${c.active!==false?'Visible':'Pausado'}</button>
-                      <button type="button" onclick="delHotmartCourse('${c.id}')" class="px-2 py-1 rounded bg-vinoClaro text-vino font-bold cursor-pointer">✕</button>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-              <form onsubmit="addHotmartCourse(event)" class="lg:col-span-5 p-4 rounded-2xl bg-cremaSuave border border-arena space-y-2 h-fit">
-                <b class="block text-sm">+ Agregar Curso Hotmart</b>
-                <input type="text" id="hm-t" required placeholder="Título del curso *" class="w-full px-3 py-2 rounded-xl border bg-white" />
-                <input type="url" id="hm-url" required placeholder="Enlace de Hotmart (https://...)" class="w-full px-3 py-2 rounded-xl border bg-white" />
-                <input type="url" id="hm-img" placeholder="URL de imagen / portada (opcional)" class="w-full px-3 py-2 rounded-xl border bg-white" />
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-tinta text-white font-bold cursor-pointer">Guardar Curso</button>
-              </form>
-            </div>
-          </div>
-
           <div class="flex flex-wrap gap-2 bg-white border border-arena rounded-2xl p-2 shadow-tarjeta">
             <button type="button" onclick="setSysSubTab('general')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-2 ${window.sysSubTab==='general'?'bg-tinta text-white':'bg-cremaSuave text-tinta hover:bg-arena'}">⚙️ Sistema &amp; 12 Agentes</button>
             <button type="button" onclick="setSysSubTab('codi')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-2 ${window.sysSubTab==='codi'?'bg-indigo-700 text-white':'bg-cremaSuave text-tinta hover:bg-arena'}">${window.getDotHtml(window.getCodiStatus())} 📲 CoDi (pey)</button>
             <button type="button" onclick="setSysSubTab('whatsapp')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-2 ${window.sysSubTab==='whatsapp'?'bg-emerald-700 text-white':'bg-cremaSuave text-tinta hover:bg-arena'}">${window.getDotHtml(window.getWaStatus())} 💬 WhatsApp (ag-3)</button>
             <button type="button" onclick="setSysSubTab('pixels')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-2 ${window.sysSubTab==='pixels'?'bg-amber-600 text-white':'bg-cremaSuave text-tinta hover:bg-arena'}">📊 Píxeles</button>
             <button type="button" onclick="setSysSubTab('carrusel')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-2 ${window.sysSubTab==='carrusel'?'bg-vino text-white':'bg-cremaSuave text-tinta hover:bg-arena'}">🖼️ Carrusel Hero (${(state.heroSlides||[]).length})</button>
+            <button type="button" onclick="setSysSubTab('hotmart')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-2 ${window.sysSubTab==='hotmart'?'bg-vino text-white':'bg-cremaSuave text-tinta hover:bg-arena'}">🎓 Hotmart (${(state.hotmartCourses||[]).length})</button>
           </div>
-          ${window.sysSubTab === 'codi' ? window._codiConfigCard() : window.sysSubTab === 'whatsapp' ? window._waAgentConfigCard() : window.sysSubTab === 'pixels' ? window._trackingPixelsCard() : window.sysSubTab === 'carrusel' ? window._heroCarouselEditorCard() : `
+          ${window.sysSubTab === 'codi' ? window._codiConfigCard() : window.sysSubTab === 'whatsapp' ? window._waAgentConfigCard() : window.sysSubTab === 'pixels' ? window._trackingPixelsCard() : window.sysSubTab === 'carrusel' ? window._heroCarouselEditorCard() : window.sysSubTab === 'hotmart' ? window._hotmartEditorCard() : `
           <div class="bg-white rounded-3xl p-6 border border-arena shadow-tarjeta space-y-5">
             ${(() => {
               const curPlan = state.config.activePlan || 'basico';
@@ -5336,6 +5338,106 @@ Redes: @merakistudiojrz`;
       state.heroSlides = DEFAULT_HERO_SLIDES.map(sl => ({ ...sl }));
       saveState(); syncWithGoogle(true);
       showToast('Carrusel restaurado a las 9 fotos originales');
+      render();
+    };
+
+    window._hotmartEditorCard = () => {
+      const list = (state.hotmartCourses || []).slice().sort((a,b) => Number(a.order||0) - Number(b.order||0));
+      return `
+        <div class="bg-white rounded-3xl p-6 border border-arena shadow-tarjeta space-y-4 text-xs">
+          <div class="flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-widest text-vino">Publicación en index.html</span>
+              <h3 class="font-editorial text-2xl font-bold">Productos &amp; Cursos Hotmart (${list.length})</h3>
+              <p class="text-[11px] text-tintaSuave">Cambia el título, categoría, enlace de afiliado, URL de portada o el orden numérico (#1, #2, ...) de cada curso. Los cambios se reflejan en tu página web.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="addHotmartRow()" class="px-3.5 py-2 rounded-xl bg-tinta hover:bg-vino text-white font-bold cursor-pointer">+ Agregar curso</button>
+              <button type="button" onclick="resetHotmartDefault()" class="px-3.5 py-2 rounded-xl bg-cremaSuave border border-arena text-tinta font-bold cursor-pointer">Restaurar 13 originales</button>
+            </div>
+          </div>
+          <div class="space-y-3">
+            ${list.map((c, idx) => `
+              <div class="p-3.5 rounded-2xl border ${c.active!==false?'border-arena bg-crema/40':'border-amber-200 bg-amber-50/40 opacity-80'} flex flex-col lg:flex-row items-start lg:items-center gap-3">
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <span class="w-8 h-8 rounded-full bg-vino text-white font-extrabold flex items-center justify-center text-xs">#${idx + 1}</span>
+                  <div class="w-24 h-14 rounded-xl overflow-hidden bg-arena border border-arena shrink-0">
+                    <img src="${esc(c.imageUrl || '')}" alt="${esc(c.title || '')}" class="w-full h-full object-cover" onerror="this.style.opacity='0.2'" />
+                  </div>
+                </div>
+                <div class="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-2 w-full">
+                  <div class="sm:col-span-5">
+                    <label class="block text-[10px] font-bold text-tintaSuave mb-0.5">Título del curso</label>
+                    <input type="text" value="${esc(c.title || '')}" onchange="updateHotmartCourse('${c.id}','title',this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-arena bg-white font-bold" />
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label class="block text-[10px] font-bold text-tintaSuave mb-0.5">Categoría</label>
+                    <input type="text" value="${esc(c.category || '')}" onchange="updateHotmartCourse('${c.id}','category',this.value)" placeholder="Pestañas y Mirada" class="w-full px-2.5 py-1.5 rounded-lg border border-arena bg-white" />
+                  </div>
+                  <div class="sm:col-span-4">
+                    <label class="block text-[10px] font-bold text-tintaSuave mb-0.5">Enlace de afiliado (Hotmart)</label>
+                    <input type="url" value="${esc(c.url || '')}" onchange="updateHotmartCourse('${c.id}','url',this.value)" placeholder="https://go.hotmart.com/..." class="w-full px-2.5 py-1.5 rounded-lg border border-arena bg-white font-mono text-[11px]" />
+                  </div>
+                  <div class="sm:col-span-12">
+                    <label class="block text-[10px] font-bold text-tintaSuave mb-0.5">URL de la imagen / portada</label>
+                    <input type="url" value="${esc(c.imageUrl || '')}" onchange="updateHotmartCourse('${c.id}','imageUrl',this.value)" placeholder="https://..." class="w-full px-2.5 py-1.5 rounded-lg border border-arena bg-white font-mono text-[11px]" />
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" title="Subir" onclick="moveHotmartCourse('${c.id}',-1)" ${idx===0?'disabled':''} class="px-2.5 py-1.5 rounded-lg border border-arena bg-white font-bold cursor-pointer disabled:opacity-30">↑</button>
+                  <button type="button" title="Bajar" onclick="moveHotmartCourse('${c.id}',1)" ${idx===list.length-1?'disabled':''} class="px-2.5 py-1.5 rounded-lg border border-arena bg-white font-bold cursor-pointer disabled:opacity-30">↓</button>
+                  <button type="button" onclick="togHotmartCourse('${c.id}')" class="px-2.5 py-1.5 rounded-lg font-bold cursor-pointer ${c.active!==false?'bg-bosque/15 text-bosqueOscuro':'bg-amber-200 text-amber-900'}">${c.active!==false?'Activa':'Pausada'}</button>
+                  <button type="button" title="Eliminar" onclick="delHotmartCourse('${c.id}')" class="px-2.5 py-1.5 rounded-lg border border-vino/30 text-vino bg-white font-bold cursor-pointer">🗑</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    };
+    function renumberHotmartCourses() {
+      if (!Array.isArray(state.hotmartCourses)) state.hotmartCourses = [];
+      state.hotmartCourses.sort((a,b) => Number(a.order||0) - Number(b.order||0));
+      state.hotmartCourses.forEach((c, i) => { c.order = i + 1; });
+    }
+    window.updateHotmartCourse = (id, field, val) => {
+      const c = (state.hotmartCourses || []).find(x => x.id === id);
+      if (!c) return;
+      c[field] = String(val || '').trim();
+      saveState(); syncWithGoogle(true);
+      showToast('Curso Hotmart actualizado y publicado');
+      render();
+    };
+    window.moveHotmartCourse = (id, delta) => {
+      renumberHotmartCourses();
+      const idx = state.hotmartCourses.findIndex(x => x.id === id);
+      const target = idx + delta;
+      if (idx < 0 || target < 0 || target >= state.hotmartCourses.length) return;
+      const tmp = state.hotmartCourses[idx];
+      state.hotmartCourses[idx] = state.hotmartCourses[target];
+      state.hotmartCourses[target] = tmp;
+      state.hotmartCourses.forEach((c, i) => { c.order = i + 1; });
+      saveState(); syncWithGoogle(true);
+      render();
+    };
+    window.addHotmartRow = () => {
+      if (!Array.isArray(state.hotmartCourses)) state.hotmartCourses = [];
+      state.hotmartCourses.push({
+        id: 'hm-' + Date.now(),
+        order: state.hotmartCourses.length + 1,
+        category: 'Especialidad Online',
+        title: 'NUEVO CURSO HOTMART',
+        url: 'https://hotmart.com',
+        imageUrl: '',
+        desc: 'Programa digital disponible en Hotmart con acceso inmediato.',
+        active: true
+      });
+      saveState(); render();
+    };
+    window.resetHotmartDefault = () => {
+      state.hotmartCourses = HOTMART_COURSES.map((c, i) => ({ id: c.id, order: i + 1, category: c.category, title: c.title, url: c.url, imageUrl: c.imageUrl, desc: c.desc, priceUSD: 0, active: true }));
+      saveState(); syncWithGoogle(true);
+      showToast('Cursos Hotmart restaurados a los 13 originales');
       render();
     };
 

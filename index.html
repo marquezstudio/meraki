@@ -2033,34 +2033,43 @@
         HOTMART_13_PROGRAMS.forEach(function (p) { baseMap[p.id] = p; });
         let visibleList = HOTMART_13_PROGRAMS.slice();
         if (adminHotmart.length > 0) {
-          const overrideMap = {};
-          adminHotmart.forEach(function (c) {
-            if (c && c.id) overrideMap[c.id] = c;
+          const seenIds = {};
+          const sortedAdmin = adminHotmart.slice().sort(function (a, b) {
+            const ao = Number(a && a.order || 0);
+            const bo = Number(b && b.order || 0);
+            if (ao && bo) return ao - bo;
+            return 0;
           });
-          visibleList = HOTMART_13_PROGRAMS.map(function (p) {
-            const ov = overrideMap[p.id];
-            if (!ov) return p;
-            return {
-              id: p.id,
-              category: ov.category || p.category,
-              title: ov.title || p.title,
-              desc: ov.description || p.desc,
-              image: ov.imageUrl || p.image,
-              url: ov.url || p.url,
-              active: ov.active !== false
-            };
-          }).filter(function (p) { return p.active !== false; });
-          adminHotmart.forEach(function (c) {
-            if (c && c.id && !baseMap[c.id] && c.active !== false) {
-              visibleList.unshift({
-                id: c.id,
-                category: c.category || 'Especialidad Online',
-                title: c.title || 'Curso Hotmart',
-                desc: c.description || 'Programa digital disponible en Hotmart con acceso inmediato.',
-                image: c.imageUrl || 'https://i.ibb.co/Hv73Kcm/meraki-logo.webp',
-                url: c.url || 'https://hotmart.com'
+          visibleList = [];
+          sortedAdmin.forEach(function (ov) {
+            if (!ov || !ov.id) return;
+            seenIds[ov.id] = true;
+            if (ov.active === false) return;
+            const base = baseMap[ov.id];
+            if (base) {
+              visibleList.push({
+                id: base.id,
+                category: ov.category || base.category,
+                title: ov.title || base.title,
+                desc: ov.desc || ov.description || base.desc,
+                image: ov.imageUrl || ov.image || base.image,
+                url: (ov.url && ov.url !== 'https://hotmart.com') ? ov.url : base.url,
+                active: true
+              });
+            } else {
+              visibleList.push({
+                id: ov.id,
+                category: ov.category || 'Especialidad Online',
+                title: ov.title || 'Curso Hotmart',
+                desc: ov.desc || ov.description || 'Programa digital disponible en Hotmart con acceso inmediato.',
+                image: ov.imageUrl || ov.image || 'https://i.ibb.co/Hv73Kcm/meraki-logo.webp',
+                url: ov.url || 'https://hotmart.com',
+                active: true
               });
             }
+          });
+          HOTMART_13_PROGRAMS.forEach(function (p) {
+            if (!seenIds[p.id]) visibleList.push(p);
           });
         }
         visibleList = visibleList.filter(function (p) {
